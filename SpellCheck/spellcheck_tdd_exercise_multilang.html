@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<title>SpellCheck — Exercice progressif en TDD</title>
+<style>
+:root {
+  --bg:#080b14; --panel:#111626; --panel-2:#171d30; --panel-3:#0d1220;
+  --text:#eef2ff; --muted:#a9b2c7; --line:#2a334b;
+  --accent:#7c9cff; --accent-2:#76e4c4; --warn:#ffc96b; --danger:#ff7d8f; --ok:#72e19c;
+  --shadow:0 18px 60px rgba(0,0,0,.32); --radius:18px;
+  --sidebar:290px;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:radial-gradient(circle at 85% -10%,#1c2f77 0,transparent 32%),linear-gradient(180deg,#080b14,#0a0e19 55%,#080b14); color:var(--text); font:15.5px/1.72 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+a { color:var(--accent); }
+button,input,select { font:inherit; }
+.skip-link { position:fixed; left:12px; top:-80px; z-index:999; background:#fff; color:#111; padding:10px 14px; border-radius:10px; }
+.skip-link:focus { top:12px; }
+.layout { display:grid; grid-template-columns:var(--sidebar) minmax(0,1fr); min-height:100vh; }
+.sidebar { position:fixed; inset:0 auto 0 0; width:var(--sidebar); border-right:1px solid var(--line); background:rgba(8,11,20,.92); backdrop-filter:blur(20px); z-index:20; display:flex; flex-direction:column; }
+.brand { padding:22px 20px 16px; border-bottom:1px solid var(--line); }
+.brand-mark { display:inline-grid; place-items:center; width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#9b7cff); font-weight:900; margin-right:10px; }
+.brand strong { font-size:17px; }
+.brand small { display:block; color:var(--muted); margin-top:8px; }
+.nav-search { margin:14px 14px 8px; width:calc(100% - 28px); background:var(--panel); color:var(--text); border:1px solid var(--line); padding:10px 12px; border-radius:12px; outline:none; }
+.nav-search:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,156,255,.14); }
+.nav { overflow:auto; padding:6px 10px 26px; }
+.nav-link { display:block; text-decoration:none; color:var(--muted); padding:7px 10px; border-radius:9px; line-height:1.28; margin:1px 0; }
+.nav-link:hover,.nav-link.active { color:var(--text); background:var(--panel-2); }
+.nav-link.level-1 { color:#fff; font-weight:800; margin-top:9px; }
+.nav-link.level-2 { font-weight:650; padding-left:15px; }
+.nav-link.level-3 { font-size:13.5px; padding-left:28px; }
+.main { grid-column:2; min-width:0; }
+.hero { padding:72px clamp(24px,5vw,76px) 48px; border-bottom:1px solid var(--line); background:linear-gradient(135deg,rgba(124,156,255,.12),rgba(118,228,196,.04)); }
+.eyebrow { color:var(--accent-2); text-transform:uppercase; letter-spacing:.14em; font-weight:800; font-size:12px; }
+.hero h1 { font-size:clamp(38px,6vw,72px); line-height:1.02; max-width:930px; margin:12px 0 18px; letter-spacing:-.04em; }
+.hero p { color:var(--muted); font-size:18px; max-width:820px; }
+.hero-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:28px; }
+.btn { border:1px solid var(--line); background:var(--panel-2); color:var(--text); border-radius:12px; padding:10px 14px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:8px; }
+.btn:hover { border-color:var(--accent); transform:translateY(-1px); }
+.btn.primary { background:linear-gradient(135deg,var(--accent),#8c72ff); border-color:transparent; color:#fff; font-weight:800; }
+.summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:34px; max-width:1050px; }
+.summary-card { border:1px solid var(--line); background:rgba(17,22,38,.72); border-radius:15px; padding:15px 16px; }
+.summary-card strong { display:block; font-size:20px; } .summary-card span { color:var(--muted); font-size:13px; }
+.content-wrap { padding:34px clamp(20px,4vw,66px) 90px; max-width:1500px; margin:0 auto; }
+.validation-center { border:1px solid var(--line); background:linear-gradient(180deg,rgba(17,22,38,.96),rgba(13,18,32,.96)); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; margin-bottom:46px; }
+.validation-head { padding:24px; display:flex; gap:22px; align-items:flex-start; justify-content:space-between; border-bottom:1px solid var(--line); }
+.validation-head h2 { margin:0 0 5px; font-size:26px; } .validation-head p { margin:0; color:var(--muted); }
+.progress-box { min-width:230px; }
+.progress-row { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:8px; }
+.progress { height:10px; background:#090d18; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+.progress > span { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:.25s; }
+.toolbar { display:grid; grid-template-columns:1.4fr 1fr 1fr auto auto; gap:10px; padding:16px 18px; border-bottom:1px solid var(--line); background:rgba(8,11,20,.44); }
+.control { width:100%; border:1px solid var(--line); color:var(--text); background:var(--panel-3); padding:10px 11px; border-radius:11px; outline:none; }
+.control:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,156,255,.12); }
+.table-scroll { overflow:auto; max-height:690px; }
+.test-table { width:100%; border-collapse:separate; border-spacing:0; min-width:1180px; }
+.test-table th { position:sticky; top:0; z-index:3; background:#12182a; color:#cbd3e7; text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.08em; padding:12px; border-bottom:1px solid var(--line); }
+.test-table td { padding:12px; border-bottom:1px solid rgba(42,51,75,.7); vertical-align:top; }
+.test-table tr:hover td { background:rgba(124,156,255,.035); }
+.case-id { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; color:var(--accent-2); white-space:nowrap; }
+.stage-pill,.priority { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px 8px; font-size:12px; white-space:nowrap; }
+.priority[data-priority="Bloquant"] { color:#ffd7dd; border-color:rgba(255,125,143,.42); background:rgba(255,125,143,.10); }
+.priority[data-priority="Important"] { color:#ffe6b8; border-color:rgba(255,201,107,.42); background:rgba(255,201,107,.09); }
+.mini-code { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; background:#090d18; border:1px solid var(--line); border-radius:10px; padding:8px 9px; font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace; color:#dce4ff; max-width:370px; }
+.actual-wrap { display:flex; gap:7px; min-width:210px; }
+.actual-input { width:145px; border:1px solid var(--line); color:var(--text); background:#090d18; border-radius:9px; padding:8px; }
+.icon-btn { border:1px solid var(--line); color:var(--text); background:var(--panel-2); border-radius:9px; padding:7px 9px; cursor:pointer; }
+.status { display:inline-flex; margin-top:7px; border-radius:999px; padding:3px 8px; font-size:12px; border:1px solid var(--line); color:var(--muted); }
+.status.pass { color:var(--ok); border-color:rgba(114,225,156,.35); background:rgba(114,225,156,.08); }
+.status.fail { color:var(--danger); border-color:rgba(255,125,143,.35); background:rgba(255,125,143,.08); }
+.source-zone { margin:28px 0 48px; }
+.source-zone > h2 { margin-bottom:8px; }
+.source-zone > p { color:var(--muted); }
+.source-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.source-file { border:1px solid var(--line); background:var(--panel); border-radius:14px; overflow:hidden; }
+.source-file summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; padding:12px 14px; font-weight:750; }
+.source-file summary::-webkit-details-marker { display:none; }
+.copy-inline { color:var(--muted); background:transparent; border:1px solid var(--line); border-radius:8px; padding:5px 8px; cursor:pointer; }
+.doc { max-width:1040px; margin:0 auto; }
+.doc h1,.doc h2,.doc h3,.doc h4 { scroll-margin-top:18px; line-height:1.2; letter-spacing:-.02em; }
+.doc h1 { font-size:40px; margin:64px 0 18px; padding-top:28px; border-top:1px solid var(--line); }
+.doc h2 { font-size:30px; margin:56px 0 18px; padding-top:15px; border-top:1px solid var(--line); }
+.doc h3 { font-size:22px; margin:34px 0 12px; }
+.doc h4 { font-size:17px; margin:24px 0 8px; color:#dce4ff; }
+.heading-anchor { opacity:0; margin-left:-26px; padding-right:9px; text-decoration:none; color:var(--accent); font-weight:500; }
+.doc h1:hover .heading-anchor,.doc h2:hover .heading-anchor,.doc h3:hover .heading-anchor { opacity:1; }
+.doc p,.doc li { color:#d1d7e6; }
+.doc strong { color:#fff; }
+.doc blockquote { margin:20px 0; border-left:4px solid var(--accent); background:rgba(124,156,255,.07); padding:13px 18px; border-radius:0 12px 12px 0; }
+.doc hr { border:0; border-top:1px solid var(--line); margin:44px 0; }
+.doc pre,.source-file pre { position:relative; margin:15px 0; background:#070a12; border:1px solid #222b41; border-radius:13px; padding:16px; overflow:auto; color:#e1e8ff; font:13px/1.58 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.source-file pre { margin:0; border:0; border-top:1px solid var(--line); border-radius:0; max-height:480px; }
+.doc code:not(pre code) { background:rgba(124,156,255,.10); color:#dce4ff; border:1px solid rgba(124,156,255,.20); padding:.12em .38em; border-radius:6px; font-size:.9em; }
+.doc table { width:100%; border-collapse:collapse; margin:20px 0 30px; display:block; overflow:auto; }
+.doc th,.doc td { border:1px solid var(--line); padding:10px 12px; text-align:left; min-width:145px; }
+.doc th { background:var(--panel-2); color:#fff; }
+.doc tr:nth-child(even) td { background:rgba(17,22,38,.52); }
+.doc ul.task-list { list-style:none; padding-left:4px; }
+.doc li.task-list-item { margin:7px 0; }
+.doc input[type="checkbox"] { accent-color:var(--accent); transform:scale(1.1); margin-right:7px; }
+.back-top { position:fixed; right:20px; bottom:20px; width:42px; height:42px; display:grid; place-items:center; border:1px solid var(--line); border-radius:12px; background:rgba(17,22,38,.92); color:#fff; text-decoration:none; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:.2s; }
+.back-top.visible { opacity:1; pointer-events:auto; }
+.toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; z-index:100; background:#eef2ff; color:#111827; padding:9px 13px; border-radius:10px; box-shadow:var(--shadow); transition:.2s; }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.empty { padding:34px; text-align:center; color:var(--muted); display:none; }
+
+.dataset-grid,
+.performance-tiers {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;
+  margin:22px 0 30px;
+}
+.dataset-card,
+.perf-tier {
+  position:relative;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:linear-gradient(180deg,rgba(23,29,48,.92),rgba(13,18,32,.92));
+  padding:18px;
+  overflow:hidden;
+}
+.dataset-card h3,
+.perf-tier strong {
+  margin:8px 0 7px;
+  display:block;
+  color:#fff;
+}
+.dataset-card p,
+.perf-tier p {
+  margin:0;
+  color:var(--muted);
+}
+.dataset-size,
+.perf-label {
+  display:inline-flex;
+  border:1px solid rgba(124,156,255,.35);
+  background:rgba(124,156,255,.10);
+  color:#dce4ff;
+  border-radius:999px;
+  padding:3px 9px;
+  font-size:12px;
+  font-weight:800;
+}
+.dataset-tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:14px;
+}
+.dataset-tags span {
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#090d18;
+  padding:3px 7px;
+  color:var(--accent-2);
+  font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.perf-tier::after {
+  content:"";
+  position:absolute;
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  right:-35px;
+  top:-35px;
+  background:rgba(118,228,196,.08);
+}
+.expanded-code {
+  margin:18px 0 32px;
+}
+.expanded-code pre {
+  max-height:720px;
+}
+.validation-hint {
+  display:block;
+  margin-top:6px;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.35;
+}
+.status-detail {
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  margin-top:5px;
+  max-width:240px;
+}
+@media (max-width:1080px) {
+  .dataset-grid,
+  .performance-tiers {
+    grid-template-columns:1fr;
+  }
+}
+
+@media (max-width:1080px) {
+  :root { --sidebar:250px; }
+  .summary-grid { grid-template-columns:repeat(2,1fr); }
+  .toolbar { grid-template-columns:1fr 1fr; }
+  .toolbar .btn { justify-content:center; }
+  .source-grid { grid-template-columns:1fr; }
+}
+@media (max-width:780px) {
+  .layout { display:block; } .sidebar { transform:translateX(-100%); transition:.25s; width:min(88vw,320px); }
+  .sidebar.open { transform:translateX(0); } .main { grid-column:auto; }
+  .mobile-nav { display:inline-flex !important; }
+  .hero { padding-top:38px; } .summary-grid { grid-template-columns:1fr 1fr; }
+  .validation-head { display:block; } .progress-box { margin-top:18px; }
+  .toolbar { grid-template-columns:1fr; } .content-wrap { padding-inline:14px; }
+}
+@media print {
+  body { background:#fff; color:#111; } .sidebar,.hero-actions,.toolbar,.back-top,.copy-inline,.actual-wrap,.status,.mobile-nav { display:none !important; }
+  .layout,.main { display:block; } .hero { padding:20px 0; background:none; color:#111; }
+  .content-wrap { padding:0; } .validation-center,.source-file,.doc pre { box-shadow:none; break-inside:avoid; }
+  .doc p,.doc li,.validation-head p { color:#222; }
+}
+
+.language-picker{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0 4px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(8,11,20,.55)}
+.language-picker label,.sidebar-language label{color:var(--muted);font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.09em}
+.language-select{min-width:210px;background:var(--panel-3);color:var(--text);border:1px solid rgba(124,156,255,.55);border-radius:11px;padding:10px 12px;outline:none}
+.language-select:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(118,228,196,.12)}
+.language-meta{display:flex;gap:7px;flex-wrap:wrap}.language-meta span{padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+.sidebar-language{padding:12px 14px 2px}.sidebar-language label{display:block;margin-bottom:6px}.sidebar-language .language-select{width:100%;min-width:0;padding:8px 10px}
+.language-workspace{border:1px solid var(--line);background:linear-gradient(180deg,rgba(17,22,38,.97),rgba(13,18,32,.97));border-radius:22px;box-shadow:var(--shadow);padding:24px;margin-bottom:34px}
+.language-workspace h2{margin:3px 0 8px}.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.workspace-card{border:1px solid var(--line);border-radius:14px;background:var(--panel-3);padding:14px}.workspace-card span{display:block;color:var(--muted);font-size:12px}.workspace-card strong{display:block;margin-top:4px;font-size:16px}.workspace-code-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.workspace-code{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#070a12}.workspace-code h3{font-size:14px;padding:10px 12px;margin:0;border-bottom:1px solid var(--line)}.workspace-code pre{margin:0;border:0;border-radius:0;max-height:430px}.language-note{color:#d9fff4;border:1px solid rgba(118,228,196,.27);background:rgba(118,228,196,.07);border-radius:12px;padding:11px 13px;margin:14px 0}
+@media(max-width:1080px){.workspace-grid{grid-template-columns:1fr}.workspace-code-grid{grid-template-columns:1fr}}
+@media(min-width:1081px){.summary-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media print{.language-picker,.sidebar-language{display:none!important}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Aller au contenu</a>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="brand"><span class="brand-mark">SC</span><strong>SpellCheck TDD</strong><small>Guide candidat &amp; grille recruteur</small></div><div class="sidebar-language"><label for="sidebarLanguageSelect">Langage</label><select class="language-select" id="sidebarLanguageSelect"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="php">PHP</option><option value="go">Go</option><option value="rust">Rust</option><option value="c">C</option></select></div>
+<input aria-label="Filtrer le sommaire" class="nav-search" id="navSearch" placeholder="Filtrer le sommaire…" type="search"/>
+<nav class="nav" id="nav"><a class="nav-link level-1" href="#spellcheck-exercice-progressif-en-tdd">SpellCheck — exercice progressif en TDD</a>
+<a class="nav-link level-2" href="#1-contexte">1. Contexte</a>
+<a class="nav-link level-2" href="#2-objectif-general">2. Objectif général</a>
+<a class="nav-link level-2" href="#3-regles-de-l-exercice">3. Règles de l'exercice</a>
+<a class="nav-link level-3" href="#obligatoire">Obligatoire</a>
+<a class="nav-link level-3" href="#interdit-pour-le-socle">Interdit pour le socle</a>
+<a class="nav-link level-2" href="#4-executer-le-projet">4. Exécuter le projet</a>
+<a class="nav-link level-2" href="#5-methode-tdd-attendue">5. Méthode TDD attendue</a>
+<a class="nav-link level-3" href="#1-red">1. Red</a>
+<a class="nav-link level-3" href="#2-green">2. Green</a>
+<a class="nav-link level-3" href="#3-refactor">3. Refactor</a>
+<a class="nav-link level-3" href="#4-commit">4. Commit</a>
+<a class="nav-link level-2" href="#6-vocabulaire-utilise-dans-l-exercice">6. Vocabulaire utilisé dans l'exercice</a>
+<a class="nav-link level-3" href="#spellcheck-n">SpellCheck N</a>
+<a class="nav-link level-3" href="#spellcheck-n-1">SpellCheck N + 1</a>
+<a class="nav-link level-3" href="#spellcheck-n-1-2">SpellCheck N - 1</a>
+<a class="nav-link level-3" href="#mutation">Mutation</a>
+<a class="nav-link level-3" href="#permutation">Permutation</a>
+<a class="nav-link level-3" href="#deviation">Déviation</a>
+<a class="nav-link level-2" href="#7-contrat-de-test-et-de-validation">7. Contrat de test et de validation</a>
+<a class="nav-link level-1" href="#parcours-progressif">Parcours progressif</a>
+<a class="nav-link level-2" href="#etape-0-stabiliser-le-point-de-depart">Étape 0 — Stabiliser le point de départ</a>
+<a class="nav-link level-3" href="#objectif">Objectif</a>
+<a class="nav-link level-3" href="#travail-demande">Travail demandé</a>
+<a class="nav-link level-3" href="#premiers-comportements-a-tester">Premiers comportements à tester</a>
+<a class="nav-link level-3" href="#points-d-attention">Points d'attention</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-1-spellcheck-n-correspondance-exacte">Étape 1 — SpellCheck N : correspondance exacte</a>
+<a class="nav-link level-3" href="#objectif-2">Objectif</a>
+<a class="nav-link level-3" href="#cas-attendus">Cas attendus</a>
+<a class="nav-link level-3" href="#tests-minimums">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-2">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-2-spellcheck-n-1-lettre-manquante">Étape 2 — SpellCheck N + 1 : lettre manquante</a>
+<a class="nav-link level-3" href="#objectif-3">Objectif</a>
+<a class="nav-link level-3" href="#cas-attendus-2">Cas attendus</a>
+<a class="nav-link level-3" href="#cas-limites-obligatoires">Cas limites obligatoires</a>
+<a class="nav-link level-3" href="#tests-minimums-2">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-3">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-3-spellcheck-n-1-lettre-en-trop">Étape 3 — SpellCheck N - 1 : lettre en trop</a>
+<a class="nav-link level-3" href="#objectif-4">Objectif</a>
+<a class="nav-link level-3" href="#cas-attendus-3">Cas attendus</a>
+<a class="nav-link level-3" href="#tests-minimums-3">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-4">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-4-spellcheck-n-mutation-d-une-lettre">Étape 4 — SpellCheck N : mutation d'une lettre</a>
+<a class="nav-link level-3" href="#objectif-5">Objectif</a>
+<a class="nav-link level-3" href="#cas-attendus-4">Cas attendus</a>
+<a class="nav-link level-3" href="#tests-minimums-4">Tests minimums</a>
+<a class="nav-link level-3" href="#points-d-attention-2">Points d'attention</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-5">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-5-spellcheck-n-permutation-adjacente">Étape 5 — SpellCheck N : permutation adjacente</a>
+<a class="nav-link level-3" href="#objectif-6">Objectif</a>
+<a class="nav-link level-3" href="#cas-attendu">Cas attendu</a>
+<a class="nav-link level-3" href="#tests-minimums-5">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-6">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-6-deviation-1-unifier-les-regles">Étape 6 — Déviation 1 : unifier les règles</a>
+<a class="nav-link level-3" href="#objectif-7">Objectif</a>
+<a class="nav-link level-3" href="#api-attendue">API attendue</a>
+<a class="nav-link level-3" href="#tests-minimums-6">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-7">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-7-deviation-configurable">Étape 7 — Déviation configurable</a>
+<a class="nav-link level-3" href="#objectif-8">Objectif</a>
+<a class="nav-link level-3" href="#exemples">Exemples</a>
+<a class="nav-link level-3" href="#contrat-propose">Contrat proposé</a>
+<a class="nav-link level-3" href="#tests-minimums-7">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-8">Critères d'acceptation</a>
+<a class="nav-link level-3" href="#point-de-vigilance-sur-les-donnees">Point de vigilance sur les données</a>
+<a class="nav-link level-2" href="#etape-8-plusieurs-candidats-et-resultat-deterministe">Étape 8 — Plusieurs candidats et résultat déterministe</a>
+<a class="nav-link level-3" href="#objectif-9">Objectif</a>
+<a class="nav-link level-3" href="#regles-de-classement">Règles de classement</a>
+<a class="nav-link level-3" href="#extension-recommandee">Extension recommandée</a>
+<a class="nav-link level-3" href="#tests-minimums-8">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-9">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-9-dictionnaire-mutable">Étape 9 — Dictionnaire mutable</a>
+<a class="nav-link level-3" href="#objectif-10">Objectif</a>
+<a class="nav-link level-3" href="#api-minimale-proposee">API minimale proposée</a>
+<a class="nav-link level-3" href="#comportements-attendus">Comportements attendus</a>
+<a class="nav-link level-3" href="#tests-minimums-9">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-10">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-10-corriger-un-texte-sans-le-degrader">Étape 10 — Corriger un texte sans le dégrader</a>
+<a class="nav-link level-3" href="#probleme-du-code-de-depart">Problème du code de départ</a>
+<a class="nav-link level-3" href="#objectif-11">Objectif</a>
+<a class="nav-link level-3" href="#entree-simple">Entrée simple</a>
+<a class="nav-link level-3" href="#sortie-attendue">Sortie attendue</a>
+<a class="nav-link level-3" href="#entree-complexe">Entrée complexe</a>
+<a class="nav-link level-3" href="#sortie-attendue-avec-une-deviation-maximale-de-2">Sortie attendue avec une déviation maximale de 2</a>
+<a class="nav-link level-3" href="#casse-a-preserver">Casse à préserver</a>
+<a class="nav-link level-3" href="#tests-minimums-10">Tests minimums</a>
+<a class="nav-link level-3" href="#criteres-d-acceptation-11">Critères d'acceptation</a>
+<a class="nav-link level-2" href="#etape-11-robustesse-et-performances">Étape 11 — Robustesse et performances</a>
+<a class="nav-link level-1" href="#campagnes-de-validation-dynamiques">Campagnes de validation dynamiques</a>
+<a class="nav-link level-2" href="#dictionnaires-de-reference">Dictionnaires de référence</a>
+<a class="nav-link level-2" href="#format-d-une-campagne">Format d’une campagne</a>
+<a class="nav-link level-2" href="#progression-des-campagnes">Progression des campagnes</a>
+<a class="nav-link level-2" href="#validation-des-dictionnaires-mutables">Dictionnaires mutables</a>
+<a class="nav-link level-2" href="#fichier-de-tests-des-campagnes">Tests des campagnes</a>
+<a class="nav-link level-1" href="#tests-de-performance-et-de-charge">Tests de performance et de charge</a>
+<a class="nav-link level-2" href="#generateur-de-gros-dictionnaire">Générateur de dictionnaire</a>
+<a class="nav-link level-2" href="#protocole-de-mesure">Protocole de mesure</a>
+<a class="nav-link level-2" href="#seuils-de-reference">Seuils de référence</a>
+<a class="nav-link level-2" href="#resultats-a-saisir-dans-le-centre">Résultats de benchmark</a>
+<a class="nav-link level-2" href="#execution-des-benchmarks">Exécution</a>
+<a class="nav-link level-2" href="#fichier-de-tests-de-performance">Tests de performance</a>
+<a class="nav-link level-3" href="#objectif-12">Objectif</a>
+<a class="nav-link level-3" href="#attentes">Attentes</a>
+<a class="nav-link level-3" href="#tests-recommandes">Tests recommandés</a>
+<a class="nav-link level-1" href="#bugs-et-incoherences-intentionnels">Bugs et incohérences intentionnels</a>
+<a class="nav-link level-1" href="#matrice-minimale-de-tests">Matrice minimale de tests</a>
+<a class="nav-link level-1" href="#gestion-des-erreurs">Gestion des erreurs</a>
+<a class="nav-link level-3" href="#fichier-introuvable">Fichier introuvable</a>
+<a class="nav-link level-3" href="#dictionnaire-invalide">Dictionnaire invalide</a>
+<a class="nav-link level-3" href="#parametres-invalides">Paramètres invalides</a>
+<a class="nav-link level-1" href="#livrables-attendus">Livrables attendus</a>
+<a class="nav-link level-1" href="#definition-de-termine">Définition de terminé</a>
+<a class="nav-link level-1" href="#ce-que-nous-evaluons">Ce que nous évaluons</a>
+<a class="nav-link level-2" href="#1-demarche-tdd-25-points">1. Démarche TDD — 25 points</a>
+<a class="nav-link level-2" href="#2-correction-fonctionnelle-30-points">2. Correction fonctionnelle — 30 points</a>
+<a class="nav-link level-2" href="#3-conception-20-points">3. Conception — 20 points</a>
+<a class="nav-link level-2" href="#4-robustesse-15-points">4. Robustesse — 15 points</a>
+<a class="nav-link level-2" href="#5-communication-10-points">5. Communication — 10 points</a>
+<a class="nav-link level-1" href="#questions-possibles-pendant-l-entretien">Questions possibles pendant l'entretien</a>
+<a class="nav-link level-1" href="#extensions-facultatives">Extensions facultatives</a>
+<a class="nav-link level-2" href="#bonus-a-casse-unicode">Bonus A — Casse Unicode</a>
+<a class="nav-link level-2" href="#bonus-b-frequence-des-mots">Bonus B — Fréquence des mots</a>
+<a class="nav-link level-2" href="#bonus-c-rapport-de-correction">Bonus C — Rapport de correction</a>
+<a class="nav-link level-2" href="#bonus-d-mode-strict-et-mode-suggestion">Bonus D — Mode strict et mode suggestion</a>
+<a class="nav-link level-2" href="#bonus-e-interface-en-ligne-de-commande">Bonus E — Interface en ligne de commande</a>
+<a class="nav-link level-1" href="#note-finale-au-candidat">Note finale au candidat</a></nav>
+</aside>
+<main class="main" id="main-content">
+<header class="hero" id="top">
+<div class="eyebrow" id="stackEyebrow">Exercice technique · Python · unittest</div>
+<h1>Construire un SpellCheck fiable, étape par étape.</h1>
+<p>Un parcours progressif orienté entretien technique : bugs natifs, TDD obligatoire, contrats <strong>Params / Result</strong>, cas limites et validation interactive.</p><div class="language-picker"><label for="languageSelect">Choisir le langage</label><select class="language-select" id="languageSelect"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="php">PHP</option><option value="go">Go</option><option value="rust">Rust</option><option value="c">C</option></select><div class="language-meta"><span id="languageVersion"></span><span id="languageFramework"></span></div></div>
+<div class="hero-actions">
+<button class="btn mobile-nav" id="mobileNav" style="display:none" type="button">☰ Sommaire</button>
+<a class="btn primary" href="#validation-center">Ouvrir les validations</a>
+<a class="btn" href="#parcours-progressif">Voir le parcours</a>
+<button class="btn" onclick="window.print()" type="button">Imprimer / PDF</button>
+</div>
+<div class="summary-grid">
+<div class="summary-card"><strong id="caseCountSummary">67</strong><span>cas de validation fournis</span></div>
+<div class="summary-card"><strong>11 étapes</strong><span>du bug natif aux performances</span></div>
+<div class="summary-card"><strong>TDD</strong><span>Red → Green → Refactor</span></div>
+<div class="summary-card"><strong>100 pts</strong><span>grille d'évaluation recruteur</span></div>
+<div class="summary-card"><strong id="languageSummary">Python</strong><span>langage sélectionné</span></div></div>
+</header>
+<div class="content-wrap">
+<section class="language-workspace" id="language-workspace"><div class="eyebrow">Environnement dynamique</div><h2 id="workspaceTitle">Atelier Python</h2><p>Le cahier des charges Params / Result reste identique. Seuls la syntaxe, le framework de test, les erreurs et les commandes changent.</p><div class="workspace-grid"><div class="workspace-card"><span>Version</span><strong id="workspaceVersion"></strong></div><div class="workspace-card"><span>Framework TDD</span><strong id="workspaceFramework"></strong></div><div class="workspace-card"><span>Commande de test</span><strong><code id="workspaceTestCommand"></code></strong></div></div><div class="workspace-code-grid"><div class="workspace-code"><h3>Arborescence proposée</h3><pre><code id="workspaceTree"></code></pre></div><div class="workspace-code"><h3>Premier test TDD</h3><pre><code id="workspaceUnit"></code></pre></div><div class="workspace-code"><h3>Test de performance 10 000 / 100 000</h3><pre><code id="workspacePerformance"></code></pre></div><div class="workspace-code"><h3>Commandes</h3><pre><code id="workspaceCommands"></code></pre></div></div></section><section aria-labelledby="validation-title" class="validation-center" id="validation-center">
+<div class="validation-head">
+<div><div class="eyebrow">Params · Result · Assertion</div><h2 id="validation-title">Centre de validation</h2><p>Saisissez un résultat obtenu, validez-le et exportez l'état d'avancement. Les données sont conservées localement dans le navigateur.</p></div>
+<div class="progress-box"><div class="progress-row"><span>Validations réussies</span><strong id="progressText">0 / 67</strong></div><div class="progress"><span id="progressBar"></span></div></div>
+</div>
+<div class="toolbar">
+<input class="control" id="caseSearch" placeholder="Rechercher un ID, une catégorie, un paramètre…" type="search"/>
+<select class="control" id="stageFilter"><option value="">Toutes les étapes</option></select>
+<select class="control" id="priorityFilter"><option value="">Toutes les priorités</option><option>Bloquant</option><option>Important</option><option>Secondaire</option></select>
+<button class="btn" id="exportReport" type="button">Exporter le rapport</button>
+<button class="btn" id="resetReport" type="button">Réinitialiser</button>
+</div>
+<div class="table-scroll">
+<table class="test-table">
+<thead><tr><th>ID</th><th>Étape</th><th>Test</th><th>Method / Fonction</th><th>Params (JSON)</th><th>Result attendu</th><th>Validation</th><th>Priorité</th></tr></thead>
+<tbody id="casesBody"></tbody>
+</table>
+<div class="empty" id="emptyState">Aucun cas ne correspond aux filtres.</div>
+</div>
+</section>
+<section class="source-zone" id="code-de-depart">
+<div class="eyebrow">Base volontairement imparfaite</div>
+<h2>Code de départ</h2>
+<p>Les fichiers ci-dessous, leurs noms et leurs tests changent avec le langage sélectionné.</p>
+<div class="source-grid" id="sourceGrid"></div>
+</section>
+<article class="doc"><h1 id="spellcheck-exercice-progressif-en-tdd"><a aria-label="Lien vers cette section" class="heading-anchor" href="#spellcheck-exercice-progressif-en-tdd">#</a>SpellCheck — exercice progressif en TDD</h1>
+<h2 id="1-contexte"><a aria-label="Lien vers cette section" class="heading-anchor" href="#1-contexte">#</a>1. Contexte</h2>
+<p id="languageContext">Vous rejoignez une équipe qui a commencé à développer un correcteur orthographique minimaliste en Python.</p>
+<p>Le dépôt contient déjà :</p>
+<pre><code class="language-text">.
+├── data/
+│   ├── complex_text.txt
+│   └── text.txt
+├── key_finder.py
+├── main.py
+├── read_file.py
+├── test_key_finder.py
+└── README.md
+</code></pre>
+<p>Le code existant constitue un <strong>point de départ</strong>, pas une solution de référence.</p>
+<p>Il contient volontairement :</p>
+<ul>
+<li>une implémentation incomplète ;</li>
+<li>des comportements non spécifiés ;</li>
+<li>des défauts de conception ;</li>
+<li>des cas limites non couverts ;</li>
+<li>au moins une incohérence entre les données et le dictionnaire ;</li>
+<li>des bugs qui peuvent ne pas apparaître avec les deux tests fournis.</li>
+</ul>
+<p>Votre mission est de transformer cette base en un correcteur fiable, testé et compréhensible.</p>
+<hr/>
+<h2 id="2-objectif-general"><a aria-label="Lien vers cette section" class="heading-anchor" href="#2-objectif-general">#</a>2. Objectif général</h2>
+<p>La méthode publique de départ est :</p>
+<pre><code class="language-python">def spell_checker(self, word: str) -&gt; str | None:
+    ...
+</code></pre>
+<p>À la fin du socle attendu, elle doit être capable de :</p>
+<ol>
+<li>reconnaître un mot déjà correct ;</li>
+<li>corriger un mot auquel il manque une lettre ;</li>
+<li>corriger un mot contenant une lettre en trop ;</li>
+<li>corriger un mot contenant une lettre incorrecte ;</li>
+<li>corriger deux lettres adjacentes inversées ;</li>
+<li>refuser une correction lorsqu'aucun candidat acceptable n'existe ;</li>
+<li>produire un résultat déterministe lorsqu'il existe plusieurs candidats ;</li>
+<li>fonctionner avec un dictionnaire modifiable explicitement ;</li>
+<li>corriger un texte sans détruire sa casse, sa ponctuation ni ses espaces.</li>
+</ol>
+<p>Les évolutions doivent être réalisées <strong>étape par étape et en TDD</strong>.</p>
+<hr/>
+<h2 id="3-regles-de-l-exercice"><a aria-label="Lien vers cette section" class="heading-anchor" href="#3-regles-de-l-exercice">#</a>3. Règles de l'exercice</h2>
+<h3 id="obligatoire"><a aria-label="Lien vers cette section" class="heading-anchor" href="#obligatoire">#</a>Obligatoire</h3>
+<ul>
+<li id="languageVersionRule">Python 3.10 ou supérieur.</li>
+<li>Bibliothèque standard uniquement pour le socle.</li>
+<li id="testFrameworkRule">Tests avec <code>unittest</code>.</li>
+<li>Un test doit décrire un seul comportement principal.</li>
+<li>Chaque nouveau comportement commence par un test en échec.</li>
+<li>La suite de tests doit rester verte après chaque étape terminée.</li>
+<li>L'API existante doit rester compatible tant qu'une étape ne demande pas explicitement son évolution.</li>
+<li>Le candidat doit documenter ses décisions lorsque le besoin laisse plusieurs solutions possibles.</li>
+</ul>
+<h3 id="interdit-pour-le-socle"><a aria-label="Lien vers cette section" class="heading-anchor" href="#interdit-pour-le-socle">#</a>Interdit pour le socle</h3>
+<p>L'objectif est d'évaluer le raisonnement algorithmique. Il est donc interdit d'utiliser directement :</p>
+<ul>
+<li><code>difflib.get_close_matches</code> comme moteur de correction ;</li>
+<li>une bibliothèque de spell-checking ;</li>
+<li>une bibliothèque calculant déjà la distance de Levenshtein ou de Damerau-Levenshtein ;</li>
+<li>une API ou un service externe.</li>
+</ul>
+<p>Ces outils peuvent être évoqués dans la discussion finale, mais ne doivent pas remplacer l'implémentation demandée.</p>
+<hr/>
+<h2 id="4-executer-le-projet"><a aria-label="Lien vers cette section" class="heading-anchor" href="#4-executer-le-projet">#</a>4. Exécuter le projet</h2>
+<p>Lancer les tests :</p>
+<pre><code class="language-bash" id="testCommandCode">python -m unittest discover -v
+</code></pre>
+<p>Lancer le programme :</p>
+<pre><code class="language-bash" id="runCommandCode">python main.py
+</code></pre>
+<p>Le projet doit fonctionner sur un système sensible à la casse, notamment Linux.</p>
+<hr/>
+<h2 id="5-methode-tdd-attendue"><a aria-label="Lien vers cette section" class="heading-anchor" href="#5-methode-tdd-attendue">#</a>5. Méthode TDD attendue</h2>
+<p>Pour chaque comportement :</p>
+<h3 id="1-red"><a aria-label="Lien vers cette section" class="heading-anchor" href="#1-red">#</a>1. Red</h3>
+<p>Écrire le test le plus petit possible et vérifier qu'il échoue pour la bonne raison.</p>
+<pre><code class="language-bash" id="redCommandCode">python -m unittest discover -v
+</code></pre>
+<h3 id="2-green"><a aria-label="Lien vers cette section" class="heading-anchor" href="#2-green">#</a>2. Green</h3>
+<p>Écrire le minimum de code permettant de faire passer ce test.</p>
+<p>Ne pas anticiper plusieurs étapes d'un seul coup.</p>
+<h3 id="3-refactor"><a aria-label="Lien vers cette section" class="heading-anchor" href="#3-refactor">#</a>3. Refactor</h3>
+<p>Améliorer la structure sans modifier le comportement :</p>
+<ul>
+<li>supprimer les duplications ;</li>
+<li>clarifier les noms ;</li>
+<li>réduire les boucles inutiles ;</li>
+<li>isoler les responsabilités ;</li>
+<li>conserver tous les tests au vert.</li>
+</ul>
+<h3 id="4-commit"><a aria-label="Lien vers cette section" class="heading-anchor" href="#4-commit">#</a>4. Commit</h3>
+<p>Un historique de commits lisible est apprécié.</p>
+<p>Exemples :</p>
+<pre><code class="language-text">test: cover insertion at end of word
+feat: support missing character at every position
+refactor: extract candidate generation
+</code></pre>
+<hr/>
+<h2 id="6-vocabulaire-utilise-dans-l-exercice"><a aria-label="Lien vers cette section" class="heading-anchor" href="#6-vocabulaire-utilise-dans-l-exercice">#</a>6. Vocabulaire utilisé dans l'exercice</h2>
+<p>Soit un mot reçu de longueur <code>N</code>.</p>
+<h3 id="spellcheck-n"><a aria-label="Lien vers cette section" class="heading-anchor" href="#spellcheck-n">#</a>SpellCheck N</h3>
+<p>Le mot attendu possède la même longueur que le mot reçu.</p>
+<p>Cela couvre notamment :</p>
+<ul>
+<li>un mot déjà exact ;</li>
+<li>une substitution d'une lettre ;</li>
+<li>une permutation de deux lettres.</li>
+</ul>
+<h3 id="spellcheck-n-1"><a aria-label="Lien vers cette section" class="heading-anchor" href="#spellcheck-n-1">#</a>SpellCheck N + 1</h3>
+<p>Le mot correct possède une lettre de plus que le mot reçu.</p>
+<p>Le mot reçu a donc perdu une lettre.</p>
+<p>Exemple :</p>
+<pre><code class="language-text">isurance  -&gt; insurance
+</code></pre>
+<h3 id="spellcheck-n-1-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#spellcheck-n-1-2">#</a>SpellCheck N - 1</h3>
+<p>Le mot correct possède une lettre de moins que le mot reçu.</p>
+<p>Le mot reçu contient donc une lettre en trop.</p>
+<p>Exemple :</p>
+<pre><code class="language-text">insurrance -&gt; insurance
+</code></pre>
+<h3 id="mutation"><a aria-label="Lien vers cette section" class="heading-anchor" href="#mutation">#</a>Mutation</h3>
+<p>Une lettre du mot reçu doit être remplacée.</p>
+<p>Exemple :</p>
+<pre><code class="language-text">insurence -&gt; insurance
+</code></pre>
+<h3 id="permutation"><a aria-label="Lien vers cette section" class="heading-anchor" href="#permutation">#</a>Permutation</h3>
+<p>Deux lettres adjacentes ont été inversées.</p>
+<p>Exemple :</p>
+<pre><code class="language-text">insurnace -&gt; insurance
+</code></pre>
+<h3 id="deviation"><a aria-label="Lien vers cette section" class="heading-anchor" href="#deviation">#</a>Déviation</h3>
+<p>La déviation représente le nombre minimal d'opérations nécessaires pour transformer le mot reçu en un mot du dictionnaire.</p>
+<p>Les opérations retenues dans cet exercice sont :</p>
+<ul>
+<li>insertion ;</li>
+<li>suppression ;</li>
+<li>substitution ;</li>
+<li>transposition de deux caractères adjacents.</li>
+</ul>
+<p>Une déviation de <code>0</code> correspond à un mot exact.</p>
+<hr/>
+<h2 id="7-contrat-de-test-et-de-validation"><a aria-label="Lien vers cette section" class="heading-anchor" href="#7-contrat-de-test-et-de-validation">#</a>7. Contrat de test et de validation</h2>
+<p>Chaque comportement attendu doit pouvoir être décrit avec quatre éléments :</p>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Method</code></td>
+<td>Méthode ou scénario exécuté</td>
+</tr>
+<tr>
+<td><code>Params</code></td>
+<td>Paramètres d'entrée, dictionnaire et configuration</td>
+</tr>
+<tr>
+<td><code>Result</code></td>
+<td>Valeur retournée ou exception attendue</td>
+</tr>
+<tr>
+<td><code>Assertion</code></td>
+<td>Validation <code>unittest</code> associée</td>
+</tr>
+</tbody>
+</table>
+<p>Format recommandé pour documenter un cas :</p>
+<pre><code class="language-json">{
+  "id": "SC-NP1-002",
+  "method": "spell_checker",
+  "params": {
+    "dictionary": ["insurance"],
+    "word": "isurance",
+    "max_deviation": 1
+  },
+  "result": "insurance",
+  "assertion": "assertEqual"
+}
+</code></pre>
+<p>Exemple d'exécution en TDD avec <code>subTest</code> :</p>
+<pre><code class="language-python">cases = [
+    {
+        "name": "missing letter in the middle",
+        "params": {
+            "dictionary": ["insurance"],
+            "word": "isurance",
+        },
+        "result": "insurance",
+    },
+]
+
+for case in cases:
+    with self.subTest(case=case["name"]):
+        finder = KeyFinder(case["params"]["dictionary"])
+        actual = finder.spell_checker(case["params"]["word"])
+        self.assertEqual(actual, case["result"])
+</code></pre>
+<p>Le tableau interactif placé en tête de cette page permet au candidat ou au recruteur de saisir le résultat obtenu, de le comparer au résultat attendu et d'exporter un rapport de validation.</p>
+<hr/>
+<h1 id="parcours-progressif"><a aria-label="Lien vers cette section" class="heading-anchor" href="#parcours-progressif">#</a>Parcours progressif</h1>
+<h2 id="etape-0-stabiliser-le-point-de-depart"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-0-stabiliser-le-point-de-depart">#</a>Étape 0 — Stabiliser le point de départ</h2>
+<h3 id="objectif"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif">#</a>Objectif</h3>
+<p>Avant d'ajouter une fonctionnalité, caractériser le comportement actuel.</p>
+<p>Le fait que les tests fournis passent ne signifie pas que le code fonctionne correctement.</p>
+<h3 id="travail-demande"><a aria-label="Lien vers cette section" class="heading-anchor" href="#travail-demande">#</a>Travail demandé</h3>
+<ol>
+<li>lancer les tests existants ;</li>
+<li>lancer <code>main.py</code> ;</li>
+<li>observer le résultat sur <code>data/text.txt</code> ;</li>
+<li>ajouter des tests de caractérisation ;</li>
+<li>identifier les défauts existants ;</li>
+<li>corriger uniquement les défauts nécessaires pour obtenir une base stable.</li>
+</ol>
+<h3 id="premiers-comportements-a-tester"><a aria-label="Lien vers cette section" class="heading-anchor" href="#premiers-comportements-a-tester">#</a>Premiers comportements à tester</h3>
+<pre><code class="language-python">insurance -&gt; insurance
+unknown   -&gt; None
+""        -&gt; None
+</code></pre>
+<p>Ajouter également un test vérifiant que deux instances de <code>KeyFinder</code> ne se perturbent pas.</p>
+<h3 id="points-d-attention"><a aria-label="Lien vers cette section" class="heading-anchor" href="#points-d-attention">#</a>Points d'attention</h3>
+<p>Sans donner leur solution, les zones suivantes doivent être examinées :</p>
+<ul>
+<li>nom et casse des fichiers importés ;</li>
+<li>état stocké au niveau de la classe ou de l'instance ;</li>
+<li>propriété du dictionnaire fourni au constructeur ;</li>
+<li>positions situées au début et à la fin d'un mot ;</li>
+<li>comportement avec un dictionnaire vide ;</li>
+<li>comportement lorsqu'un mot n'a aucune correction ;</li>
+<li>ordre dans lequel les candidats sont parcourus ;</li>
+<li>données présentes dans les fichiers d'exemple.</li>
+</ul>
+<h3 id="criteres-d-acceptation"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation">#</a>Critères d'acceptation</h3>
+<ul>
+<li>le projet démarre sur Linux ;</li>
+<li>les tests existants continuent de passer ;</li>
+<li>les comportements actuels importants sont couverts ;</li>
+<li>aucun état mutable n'est partagé involontairement entre deux correcteurs.</li>
+</ul>
+<hr/>
+<h2 id="etape-1-spellcheck-n-correspondance-exacte"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-1-spellcheck-n-correspondance-exacte">#</a>Étape 1 — SpellCheck N : correspondance exacte</h2>
+<h3 id="objectif-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-2">#</a>Objectif</h3>
+<p>Un mot déjà présent dans le dictionnaire doit être retourné sans modification.</p>
+<h3 id="cas-attendus"><a aria-label="Lien vers cette section" class="heading-anchor" href="#cas-attendus">#</a>Cas attendus</h3>
+<pre><code class="language-text">insurance -&gt; insurance
+today     -&gt; today
+</code></pre>
+<h3 id="tests-minimums"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_returns_word_when_it_exists_in_dictionary
+test_returns_none_when_dictionary_is_empty
+test_returns_none_when_no_word_matches
+</code></pre>
+<h3 id="criteres-d-acceptation-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-2">#</a>Critères d'acceptation</h3>
+<ul>
+<li>une correspondance exacte est prioritaire sur toute correction approximative ;</li>
+<li>aucun candidat inutile n'est généré avant de vérifier l'égalité exacte ;</li>
+<li>le résultat ne dépend pas d'un état laissé par un appel précédent.</li>
+</ul>
+<hr/>
+<h2 id="etape-2-spellcheck-n-1-lettre-manquante"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-2-spellcheck-n-1-lettre-manquante">#</a>Étape 2 — SpellCheck N + 1 : lettre manquante</h2>
+<h3 id="objectif-3"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-3">#</a>Objectif</h3>
+<p>Corriger un mot auquel il manque exactement une lettre.</p>
+<h3 id="cas-attendus-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#cas-attendus-2">#</a>Cas attendus</h3>
+<pre><code class="language-text">isurance -&gt; insurance
+nsurance -&gt; insurance
+insuranc -&gt; insurance
+beutiful -&gt; beautiful
+lvels    -&gt; levels
+</code></pre>
+<h3 id="cas-limites-obligatoires"><a aria-label="Lien vers cette section" class="heading-anchor" href="#cas-limites-obligatoires">#</a>Cas limites obligatoires</h3>
+<p>La lettre absente peut se trouver :</p>
+<ul>
+<li>au début ;</li>
+<li>au milieu ;</li>
+<li>à la fin.</li>
+</ul>
+<p>Le code de départ ne doit pas être considéré comme correct tant que ces trois positions ne sont pas testées.</p>
+<h3 id="tests-minimums-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-2">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_inserts_missing_character_at_start
+test_inserts_missing_character_in_middle
+test_inserts_missing_character_at_end
+test_does_not_correct_when_more_than_one_edit_is_required
+</code></pre>
+<h3 id="criteres-d-acceptation-3"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-3">#</a>Critères d'acceptation</h3>
+<ul>
+<li>toutes les positions d'insertion sont parcourues ;</li>
+<li>le mot original n'est pas modifié ;</li>
+<li>un mot nécessitant deux opérations n'est pas accepté avec une déviation maximale de <code>1</code>.</li>
+</ul>
+<hr/>
+<h2 id="etape-3-spellcheck-n-1-lettre-en-trop"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-3-spellcheck-n-1-lettre-en-trop">#</a>Étape 3 — SpellCheck N - 1 : lettre en trop</h2>
+<h3 id="objectif-4"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-4">#</a>Objectif</h3>
+<p>Corriger un mot contenant exactement une lettre supplémentaire.</p>
+<h3 id="cas-attendus-3"><a aria-label="Lien vers cette section" class="heading-anchor" href="#cas-attendus-3">#</a>Cas attendus</h3>
+<pre><code class="language-text">insurrance -&gt; insurance
+xinsurance -&gt; insurance
+insurancex -&gt; insurance
+shinning   -&gt; shining
+</code></pre>
+<h3 id="tests-minimums-3"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-3">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_removes_extra_character_at_start
+test_removes_extra_character_in_middle
+test_removes_extra_character_at_end
+test_removes_only_one_character
+</code></pre>
+<h3 id="criteres-d-acceptation-4"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-4">#</a>Critères d'acceptation</h3>
+<ul>
+<li>chaque caractère peut être supprimé ;</li>
+<li>le premier et le dernier caractère sont traités ;</li>
+<li>la suppression de plusieurs caractères n'est pas acceptée à cette étape.</li>
+</ul>
+<hr/>
+<h2 id="etape-4-spellcheck-n-mutation-d-une-lettre"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-4-spellcheck-n-mutation-d-une-lettre">#</a>Étape 4 — SpellCheck N : mutation d'une lettre</h2>
+<h3 id="objectif-5"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-5">#</a>Objectif</h3>
+<p>Corriger un mot de même longueur lorsqu'une lettre est incorrecte.</p>
+<h3 id="cas-attendus-4"><a aria-label="Lien vers cette section" class="heading-anchor" href="#cas-attendus-4">#</a>Cas attendus</h3>
+<pre><code class="language-text">insurence -&gt; insurance
+analized  -&gt; analyzed
+</code></pre>
+<h3 id="tests-minimums-4"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-4">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_replaces_one_incorrect_character
+test_replaces_first_character
+test_replaces_last_character
+test_rejects_two_substitutions_when_max_deviation_is_one
+</code></pre>
+<h3 id="points-d-attention-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#points-d-attention-2">#</a>Points d'attention</h3>
+<ul>
+<li>remplacer une lettre n'est pas la même chose qu'en insérer une puis en supprimer une ;</li>
+<li>le caractère de remplacement peut être identique au caractère existant, mais cela ne doit pas produire de travail inutile ;</li>
+<li>les doublons de candidats ne doivent pas rendre le résultat instable.</li>
+</ul>
+<h3 id="criteres-d-acceptation-5"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-5">#</a>Critères d'acceptation</h3>
+<ul>
+<li>une seule substitution est prise en charge ;</li>
+<li>les trois zones du mot sont couvertes : début, milieu et fin ;</li>
+<li>le comportement reste déterministe.</li>
+</ul>
+<hr/>
+<h2 id="etape-5-spellcheck-n-permutation-adjacente"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-5-spellcheck-n-permutation-adjacente">#</a>Étape 5 — SpellCheck N : permutation adjacente</h2>
+<h3 id="objectif-6"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-6">#</a>Objectif</h3>
+<p>Corriger deux caractères voisins inversés.</p>
+<h3 id="cas-attendu"><a aria-label="Lien vers cette section" class="heading-anchor" href="#cas-attendu">#</a>Cas attendu</h3>
+<pre><code class="language-text">insurnace -&gt; insurance
+</code></pre>
+<h3 id="tests-minimums-5"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-5">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_swaps_two_adjacent_characters
+test_swaps_first_two_characters
+test_swaps_last_two_characters
+test_does_not_treat_non_adjacent_swap_as_one_edit
+</code></pre>
+<h3 id="criteres-d-acceptation-6"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-6">#</a>Critères d'acceptation</h3>
+<ul>
+<li>seules deux lettres adjacentes sont inversées ;</li>
+<li>un mot de moins de deux caractères ne provoque aucune erreur ;</li>
+<li>une transposition compte comme une seule déviation.</li>
+</ul>
+<hr/>
+<h2 id="etape-6-deviation-1-unifier-les-regles"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-6-deviation-1-unifier-les-regles">#</a>Étape 6 — Déviation 1 : unifier les règles</h2>
+<h3 id="objectif-7"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-7">#</a>Objectif</h3>
+<p>Remplacer l'accumulation de cas particuliers par un modèle cohérent.</p>
+<p>À cette étape, les opérations suivantes doivent toutes représenter une déviation de <code>1</code> :</p>
+<ul>
+<li>une insertion ;</li>
+<li>une suppression ;</li>
+<li>une substitution ;</li>
+<li>une transposition adjacente.</li>
+</ul>
+<h3 id="api-attendue"><a aria-label="Lien vers cette section" class="heading-anchor" href="#api-attendue">#</a>API attendue</h3>
+<p>L'API historique doit toujours fonctionner :</p>
+<pre><code class="language-python">finder.spell_checker("isurance")
+</code></pre>
+<p>Le candidat peut ajouter une méthode interne ou publique plus explicite, par exemple :</p>
+<pre><code class="language-python">finder.distance(source, target)
+</code></pre>
+<p>ou :</p>
+<pre><code class="language-python">finder.find_candidates(word, max_deviation=1)
+</code></pre>
+<p>Le nom exact reste libre s'il est cohérent et testé.</p>
+<h3 id="tests-minimums-6"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-6">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_exact_match_has_zero_deviation
+test_insertion_has_one_deviation
+test_deletion_has_one_deviation
+test_substitution_has_one_deviation
+test_transposition_has_one_deviation
+</code></pre>
+<h3 id="criteres-d-acceptation-7"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-7">#</a>Critères d'acceptation</h3>
+<ul>
+<li>toutes les opérations utilisent la même notion de déviation ;</li>
+<li>l'implémentation ne dépend plus d'une succession fragile de boucles imbriquées ;</li>
+<li>les cas des étapes précédentes restent valides.</li>
+</ul>
+<hr/>
+<h2 id="etape-7-deviation-configurable"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-7-deviation-configurable">#</a>Étape 7 — Déviation configurable</h2>
+<h3 id="objectif-8"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-8">#</a>Objectif</h3>
+<p>Permettre une correction nécessitant plusieurs opérations.</p>
+<h3 id="exemples"><a aria-label="Lien vers cette section" class="heading-anchor" href="#exemples">#</a>Exemples</h3>
+<pre><code class="language-text">somplles   -&gt; samples      # déviation 2
+codittions -&gt; conditions   # déviation 2
+</code></pre>
+<h3 id="contrat-propose"><a aria-label="Lien vers cette section" class="heading-anchor" href="#contrat-propose">#</a>Contrat proposé</h3>
+<pre><code class="language-python">finder.spell_checker("somplles", max_deviation=2)
+</code></pre>
+<p>Si vous choisissez de ne pas modifier la signature existante, une configuration au constructeur est acceptable :</p>
+<pre><code class="language-python">finder = KeyFinder(dictionary, max_deviation=2)
+</code></pre>
+<p>Le choix doit être documenté.</p>
+<h3 id="tests-minimums-7"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-7">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_corrects_word_at_deviation_two
+test_rejects_word_above_max_deviation
+test_zero_deviation_accepts_only_exact_matches
+test_negative_max_deviation_is_rejected
+</code></pre>
+<h3 id="criteres-d-acceptation-8"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-8">#</a>Critères d'acceptation</h3>
+<ul>
+<li>la déviation maximale est configurable ;</li>
+<li>une valeur négative provoque une erreur explicite ;</li>
+<li>une déviation de <code>0</code> autorise uniquement les mots exacts ;</li>
+<li>l'algorithme ne génère pas récursivement toutes les chaînes possibles pour une grande déviation ;</li>
+<li>le dictionnaire complexe contient réellement tous les mots attendus.</li>
+</ul>
+<h3 id="point-de-vigilance-sur-les-donnees"><a aria-label="Lien vers cette section" class="heading-anchor" href="#point-de-vigilance-sur-les-donnees">#</a>Point de vigilance sur les données</h3>
+<p>Le fichier complexe contient un mot qui ne peut pas être corrigé vers la valeur attendue si cette valeur n'existe pas dans le dictionnaire.</p>
+<p>Le candidat doit :</p>
+<ol>
+<li>détecter cette incohérence par un test ;</li>
+<li>corriger la donnée ou le dictionnaire ;</li>
+<li>expliquer son choix.</li>
+</ol>
+<hr/>
+<h2 id="etape-8-plusieurs-candidats-et-resultat-deterministe"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-8-plusieurs-candidats-et-resultat-deterministe">#</a>Étape 8 — Plusieurs candidats et résultat déterministe</h2>
+<h3 id="objectif-9"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-9">#</a>Objectif</h3>
+<p>Un mot incorrect peut être proche de plusieurs mots du dictionnaire.</p>
+<p>Le correcteur ne doit pas retourner un résultat différent selon :</p>
+<ul>
+<li>l'ordre interne d'un <code>set</code> ;</li>
+<li>l'exécution ;</li>
+<li>la version de Python ;</li>
+<li>un détail accidentel de l'algorithme.</li>
+</ul>
+<h3 id="regles-de-classement"><a aria-label="Lien vers cette section" class="heading-anchor" href="#regles-de-classement">#</a>Règles de classement</h3>
+<p>Pour <code>spell_checker</code>, utiliser l'ordre suivant :</p>
+<ol>
+<li>correspondance exacte ;</li>
+<li>plus petite déviation ;</li>
+<li>ordre d'origine dans le dictionnaire.</li>
+</ol>
+<p>Exemple :</p>
+<pre><code class="language-python">finder = KeyFinder(["cat", "cut", "cot"])
+</code></pre>
+<p>Pour une entrée ambiguë, le premier mot du dictionnaire parmi ceux ayant la meilleure déviation est prioritaire.</p>
+<h3 id="extension-recommandee"><a aria-label="Lien vers cette section" class="heading-anchor" href="#extension-recommandee">#</a>Extension recommandée</h3>
+<p>Ajouter :</p>
+<pre><code class="language-python">def suggest(
+    self,
+    word: str,
+    limit: int = 3,
+    max_deviation: int = 2,
+) -&gt; list[str]:
+    ...
+</code></pre>
+<h3 id="tests-minimums-8"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-8">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_exact_match_wins_over_approximate_match
+test_lowest_deviation_wins
+test_dictionary_order_breaks_ties
+test_suggest_returns_at_most_requested_limit
+test_suggest_does_not_return_duplicates
+</code></pre>
+<h3 id="criteres-d-acceptation-9"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-9">#</a>Critères d'acceptation</h3>
+<ul>
+<li>le résultat est reproductible ;</li>
+<li>la règle d'égalité est testée ;</li>
+<li><code>limit=0</code> retourne une liste vide ;</li>
+<li>une limite négative est refusée explicitement.</li>
+</ul>
+<hr/>
+<h2 id="etape-9-dictionnaire-mutable"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-9-dictionnaire-mutable">#</a>Étape 9 — Dictionnaire mutable</h2>
+<h3 id="objectif-10"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-10">#</a>Objectif</h3>
+<p>Permettre de faire évoluer le dictionnaire pendant la vie du correcteur, sans exposer son état interne.</p>
+<h3 id="api-minimale-proposee"><a aria-label="Lien vers cette section" class="heading-anchor" href="#api-minimale-proposee">#</a>API minimale proposée</h3>
+<pre><code class="language-python">finder.add_word("pytest")
+finder.remove_word("pytest")
+finder.contains("pytest")
+</code></pre>
+<p>Le nom des méthodes peut varier, mais le comportement doit rester explicite.</p>
+<h3 id="comportements-attendus"><a aria-label="Lien vers cette section" class="heading-anchor" href="#comportements-attendus">#</a>Comportements attendus</h3>
+<ul>
+<li>ajouter un mot le rend immédiatement disponible ;</li>
+<li>supprimer un mot empêche son utilisation future ;</li>
+<li>ajouter deux fois le même mot ne crée pas de doublon ;</li>
+<li>supprimer un mot absent possède un comportement documenté ;</li>
+<li>modifier la liste passée au constructeur après sa création ne modifie pas silencieusement le correcteur ;</li>
+<li>deux instances restent indépendantes.</li>
+</ul>
+<h3 id="tests-minimums-9"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-9">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_added_word_can_be_found
+test_removed_word_can_no_longer_be_found
+test_adding_duplicate_does_not_duplicate_suggestion
+test_source_dictionary_mutation_does_not_leak_into_finder
+test_two_finders_have_independent_dictionaries
+</code></pre>
+<h3 id="criteres-d-acceptation-10"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-10">#</a>Critères d'acceptation</h3>
+<ul>
+<li>aucun attribut de classe mutable n'est utilisé pour stocker les mots d'une instance ;</li>
+<li>l'encapsulation du dictionnaire est respectée ;</li>
+<li>l'ordre d'insertion reste disponible pour départager les égalités ;</li>
+<li>les ajouts et suppressions sont testés.</li>
+</ul>
+<hr/>
+<h2 id="etape-10-corriger-un-texte-sans-le-degrader"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-10-corriger-un-texte-sans-le-degrader">#</a>Étape 10 — Corriger un texte sans le dégrader</h2>
+<h3 id="probleme-du-code-de-depart"><a aria-label="Lien vers cette section" class="heading-anchor" href="#probleme-du-code-de-depart">#</a>Problème du code de départ</h3>
+<p>La lecture actuelle extrait uniquement des suites de lettres et transforme le texte en minuscules.</p>
+<p>Cela facilite les premiers tests, mais détruit :</p>
+<ul>
+<li>les majuscules ;</li>
+<li>les virgules ;</li>
+<li>les points ;</li>
+<li>les retours à la ligne ;</li>
+<li>les espaces multiples ;</li>
+<li>la structure originale du document.</li>
+</ul>
+<h3 id="objectif-11"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-11">#</a>Objectif</h3>
+<p>Ajouter une fonction qui corrige uniquement les mots et préserve tout le reste.</p>
+<p>Exemple d'API :</p>
+<pre><code class="language-python">def correct_text(text: str, finder: KeyFinder) -&gt; str:
+    ...
+</code></pre>
+<h3 id="entree-simple"><a aria-label="Lien vers cette section" class="heading-anchor" href="#entree-simple">#</a>Entrée simple</h3>
+<pre><code class="language-text">Today is a beutiful day in the neighborhood. The sun is shinning, and the birds are chirping.
+</code></pre>
+<h3 id="sortie-attendue"><a aria-label="Lien vers cette section" class="heading-anchor" href="#sortie-attendue">#</a>Sortie attendue</h3>
+<pre><code class="language-text">Today is a beautiful day in the neighborhood. The sun is shining, and the birds are chirping.
+</code></pre>
+<h3 id="entree-complexe"><a aria-label="Lien vers cette section" class="heading-anchor" href="#entree-complexe">#</a>Entrée complexe</h3>
+<pre><code class="language-text">Blood somplles are routinely analized to assess iron lvels, helping healthcare providers diagnose codittions such as anemia and monitor overall health
+</code></pre>
+<h3 id="sortie-attendue-avec-une-deviation-maximale-de-2"><a aria-label="Lien vers cette section" class="heading-anchor" href="#sortie-attendue-avec-une-deviation-maximale-de-2">#</a>Sortie attendue avec une déviation maximale de 2</h3>
+<pre><code class="language-text">Blood samples are routinely analyzed to assess iron levels, helping healthcare providers diagnose conditions such as anemia and monitor overall health
+</code></pre>
+<h3 id="casse-a-preserver"><a aria-label="Lien vers cette section" class="heading-anchor" href="#casse-a-preserver">#</a>Casse à préserver</h3>
+<pre><code class="language-text">insurance -&gt; insurance
+Insurance -&gt; Insurance
+INSURANCE -&gt; INSURANCE
+</code></pre>
+<p>Pour une casse mixte non standard, le comportement doit être documenté.</p>
+<h3 id="tests-minimums-10"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-minimums-10">#</a>Tests minimums</h3>
+<pre><code class="language-text">test_preserves_sentence_case
+test_preserves_uppercase
+test_preserves_punctuation
+test_preserves_multiple_spaces
+test_preserves_line_breaks
+test_keeps_unknown_words_unchanged
+</code></pre>
+<h3 id="criteres-d-acceptation-11"><a aria-label="Lien vers cette section" class="heading-anchor" href="#criteres-d-acceptation-11">#</a>Critères d'acceptation</h3>
+<ul>
+<li>seuls les mots corrigés changent ;</li>
+<li>les séparateurs restent identiques ;</li>
+<li>un mot inconnu reste inchangé ;</li>
+<li>le fichier d'entrée n'est pas modifié par défaut ;</li>
+<li>les encodages et erreurs de fichier sont gérés proprement.</li>
+</ul>
+<hr/>
+<h2 id="etape-11-robustesse-et-performances"><a aria-label="Lien vers cette section" class="heading-anchor" href="#etape-11-robustesse-et-performances">#</a>Étape 11 — Robustesse et performances</h2>
+<h3 id="objectif-12"><a aria-label="Lien vers cette section" class="heading-anchor" href="#objectif-12">#</a>Objectif</h3>
+<p>Faire fonctionner la solution sur un dictionnaire plus important sans rendre le code inutilement complexe.</p>
+<h3 id="attentes"><a aria-label="Lien vers cette section" class="heading-anchor" href="#attentes">#</a>Attentes</h3>
+<ul>
+<li>éviter de recalculer plusieurs fois la même distance ;</li>
+<li>éviter les doublons de candidats ;</li>
+<li>interrompre un calcul lorsqu'il dépasse déjà la déviation maximale ;</li>
+<li>choisir une structure adaptée pour les recherches exactes ;</li>
+<li>conserver l'ordre nécessaire au départage des égalités ;</li>
+<li>ne pas générer toutes les chaînes possibles pour une déviation supérieure à <code>1</code>.</li>
+</ul>
+<h3 id="tests-recommandes"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-recommandes">#</a>Tests recommandés</h3>
+<pre><code class="language-text">test_large_dictionary_still_returns_expected_match
+test_repeated_calls_return_same_result
+test_very_long_word_does_not_raise_recursion_error
+test_empty_word_is_handled
+</code></pre>
+<p>Aucune micro-optimisation artificielle n'est demandée.</p>
+<p>Le candidat doit être capable d'expliquer :</p>
+<ul>
+<li>la complexité de sa recherche ;</li>
+<li>les compromis effectués ;</li>
+<li>ce qu'il changerait avec plusieurs millions de mots.</li>
+</ul>
+<hr/>
+<hr/>
+<h1 id="campagnes-de-validation-dynamiques"><a aria-label="Lien vers cette section" class="heading-anchor" href="#campagnes-de-validation-dynamiques">#</a>Campagnes de validation dynamiques</h1>
+<p>Les validations ne doivent pas reposer sur un seul dictionnaire et un seul mot. À mesure que le candidat avance, les tests utilisent des <strong>dictionnaires différents</strong>, des <strong>listes de mots différentes</strong> et plusieurs niveaux de déviation.</p>
+<blockquote>
+<p>Chaque campagne est décrite par quatre éléments : <strong>Dictionary</strong>, <strong>Words</strong>, <strong>Params</strong> et <strong>Result attendu</strong>. Une campagne doit pouvoir être exécutée avec <code>subTest</code> afin d'identifier précisément le jeu de données en échec.</p>
+</blockquote>
+<div class="dataset-grid">
+<article class="dataset-card">
+<span class="dataset-size">14 mots</span>
+<h3>Dictionnaire simple</h3>
+<p>Utilisé pour les étapes exactes, N + 1 et N - 1, ainsi que pour la correction de la première phrase.</p>
+<div class="dataset-tags"><span>beautiful</span><span>shining</span><span>neighborhood</span></div>
+</article>
+<article class="dataset-card">
+<span class="dataset-size">22 mots</span>
+<h3>Dictionnaire médical</h3>
+<p>Utilisé pour la mutation, la déviation 2 et les campagnes de texte complexes. Il contient volontairement <code>samples</code>.</p>
+<div class="dataset-tags"><span>analyzed</span><span>conditions</span><span>samples</span></div>
+</article>
+<article class="dataset-card">
+<span class="dataset-size">variable</span>
+<h3>Dictionnaire ambigu</h3>
+<p>Permet de vérifier que l'ordre du dictionnaire est utilisé comme règle stable lorsque plusieurs candidats sont à égalité.</p>
+<div class="dataset-tags"><span>cat</span><span>cut</span><span>cot</span></div>
+</article>
+</div>
+<h2 id="dictionnaires-de-reference"><a aria-label="Lien vers cette section" class="heading-anchor" href="#dictionnaires-de-reference">#</a>Dictionnaires de référence</h2>
+<pre><code class="language-python">SIMPLE_DICTIONARY = [
+    "a", "and", "are", "beautiful", "birds", "chirping", "day", "in",
+    "is", "neighborhood", "shining", "sun", "the", "today",
+]
+
+MEDICAL_DICTIONARY = [
+    "a", "anemia", "and", "analyzed", "are", "assess", "blood",
+    "conditions", "diagnose", "health", "healthcare", "helping", "iron",
+    "levels", "monitor", "overall", "providers", "routinely", "samples",
+    "such", "tests", "to",
+]
+
+AMBIGUOUS_DICTIONARY = ["cat", "cut", "cot", "coat", "cast"]</code></pre>
+<h2 id="format-d-une-campagne"><a aria-label="Lien vers cette section" class="heading-anchor" href="#format-d-une-campagne">#</a>Format d'une campagne</h2>
+<pre><code class="language-python">campaign = {
+    "name": "medical-deviation-2",
+    "dictionary": MEDICAL_DICTIONARY,
+    "words": [
+        "somplles",
+        "codittions",
+        "analized",
+        "totallyunknown",
+    ],
+    "params": {
+        "max_deviation": 2,
+    },
+    "result": [
+        "samples",
+        "conditions",
+        "analyzed",
+        None,
+    ],
+}</code></pre>
+<p>Le test doit créer une nouvelle instance de <code>KeyFinder</code> pour chaque campagne. Cela permet de détecter les fuites d'état entre dictionnaires.</p>
+<blockquote><p><code>spell_check_many</code>, affiché dans le centre de validation, est un libellé de scénario. Le candidat peut simplement effectuer une compréhension de liste autour de <code>spell_checker</code> ; aucune nouvelle méthode publique n’est imposée.</p></blockquote>
+<h2 id="progression-des-campagnes"><a aria-label="Lien vers cette section" class="heading-anchor" href="#progression-des-campagnes">#</a>Progression des campagnes</h2>
+<table>
+<thead>
+<tr><th>Moment</th><th>Dictionnaire</th><th>Liste de mots</th><th>Paramètres</th><th>Résultat attendu</th></tr>
+</thead>
+<tbody>
+<tr><td>SpellCheck N</td><td>simple</td><td><code>today, birds, sun, unknown</code></td><td><code>max_deviation=0</code></td><td><code>today, birds, sun, None</code></td></tr>
+<tr><td>N + 1</td><td>mixte</td><td><code>isurance, beutiful, lvels, onditions</code></td><td><code>max_deviation=1</code></td><td><code>insurance, beautiful, levels, conditions</code></td></tr>
+<tr><td>N - 1</td><td>mixte</td><td><code>shinning, insurrance, heallth</code></td><td><code>max_deviation=1</code></td><td><code>shining, insurance, health</code></td></tr>
+<tr><td>Mutation</td><td>médical</td><td><code>analized, moniter, bloud</code></td><td><code>max_deviation=1</code></td><td><code>analyzed, monitor, blood</code></td></tr>
+<tr><td>Permutation</td><td>mixte</td><td><code>insurnace, rfom, haelth</code></td><td><code>max_deviation=1</code></td><td><code>insurance, from, health</code></td></tr>
+<tr><td>Déviation 2</td><td>médical</td><td><code>somplles, codittions, totallyunknown</code></td><td><code>max_deviation=2</code></td><td><code>samples, conditions, None</code></td></tr>
+<tr><td>Ambiguïtés</td><td><code>cat, cut, cot</code></td><td><code>cit</code></td><td><code>max_deviation=1</code></td><td>premier meilleur candidat</td></tr>
+<tr><td>Texte</td><td>change à chaque scénario</td><td>phrases simples puis médicales</td><td><code>max_deviation=1/2</code></td><td>texte corrigé, forme préservée</td></tr>
+</tbody>
+</table>
+<h2 id="validation-des-dictionnaires-mutables"><a aria-label="Lien vers cette section" class="heading-anchor" href="#validation-des-dictionnaires-mutables">#</a>Validation des dictionnaires mutables</h2>
+<p>La campagne mutable doit valider le résultat <strong>après chaque opération</strong>, et pas uniquement l'état final.</p>
+<pre><code class="language-text">Dictionary initial : ["cat", "cut"]
+Probe              : "cit"
+Max deviation      : 1
+
+1. add_word("cot")    -&gt; "cat"
+2. remove_word("cat") -&gt; "cut"
+3. add_word("cat")    -&gt; "cut"
+
+Le mot "cat" réinséré arrive après les mots déjà présents.
+L'ordre de départage reste donc : cut, cot, cat.</code></pre>
+<p>Le centre de validation contient désormais plusieurs campagnes de ce type. Il peut être filtré sur l'étape <strong>Campagnes variables</strong>.</p>
+<h2 id="fichier-de-tests-des-campagnes"><a aria-label="Lien vers cette section" class="heading-anchor" href="#fichier-de-tests-des-campagnes">#</a>Fichier de tests des campagnes</h2>
+<details class="source-file expanded-code">
+<summary><span>test_validation_campaigns.py</span><button class="copy-inline" data-copy-target="campaign-tests-code" type="button">Copier</button></summary>
+<pre id="campaign-tests-code"><code class="language-python">import unittest
+
+from key_finder import KeyFinder
+from text_correction import correct_text
+
+
+SIMPLE_DICTIONARY = [
+    "a", "and", "are", "beautiful", "birds", "chirping", "day", "in",
+    "is", "neighborhood", "shining", "sun", "the", "today",
+]
+
+MEDICAL_DICTIONARY = [
+    "a", "anemia", "and", "analyzed", "are", "assess", "blood",
+    "conditions", "diagnose", "health", "healthcare", "helping", "iron",
+    "levels", "monitor", "overall", "providers", "routinely", "samples",
+    "such", "tests", "to",
+]
+
+
+CAMPAIGNS = [
+    {
+        "name": "simple-deviation-1",
+        "dictionary": SIMPLE_DICTIONARY,
+        "words": ["today", "beutiful", "shinning", "unknown"],
+        "max_deviation": 1,
+        "expected": ["today", "beautiful", "shining", None],
+    },
+    {
+        "name": "medical-deviation-1",
+        "dictionary": MEDICAL_DICTIONARY,
+        "words": ["blood", "analized", "lvels", "banana"],
+        "max_deviation": 1,
+        "expected": ["blood", "analyzed", "levels", None],
+    },
+    {
+        "name": "medical-deviation-2",
+        "dictionary": MEDICAL_DICTIONARY,
+        "words": ["somplles", "codittions", "analized", "totallyunknown"],
+        "max_deviation": 2,
+        "expected": ["samples", "conditions", "analyzed", None],
+    },
+]
+
+
+class TestValidationCampaigns(unittest.TestCase):
+    def test_word_campaigns_with_changing_dictionaries(self):
+        for campaign in CAMPAIGNS:
+            with self.subTest(campaign=campaign["name"]):
+                finder = KeyFinder(campaign["dictionary"])
+
+                actual = [
+                    finder.spell_checker(
+                        word,
+                        max_deviation=campaign["max_deviation"],
+                    )
+                    for word in campaign["words"]
+                ]
+
+                self.assertEqual(actual, campaign["expected"])
+
+    def test_dictionary_order_changes_ambiguous_result(self):
+        scenarios = [
+            {
+                "dictionary": ["cat", "cut", "cot"],
+                "expected": "cat",
+            },
+            {
+                "dictionary": ["cut", "cot", "cat"],
+                "expected": "cut",
+            },
+        ]
+
+        for scenario in scenarios:
+            with self.subTest(dictionary=scenario["dictionary"]):
+                finder = KeyFinder(scenario["dictionary"])
+
+                self.assertEqual(
+                    finder.spell_checker("cit", max_deviation=1),
+                    scenario["expected"],
+                )
+
+    def test_dictionary_mutation_sequence(self):
+        finder = KeyFinder(["cat", "cut"])
+
+        finder.add_word("cot")
+        self.assertEqual(
+            finder.spell_checker("cit", max_deviation=1),
+            "cat",
+        )
+
+        finder.remove_word("cat")
+        self.assertEqual(
+            finder.spell_checker("cit", max_deviation=1),
+            "cut",
+        )
+
+        finder.add_word("cat")
+
+        # Le mot réinséré est placé après les mots déjà présents.
+        self.assertEqual(
+            finder.spell_checker("cit", max_deviation=1),
+            "cut",
+        )
+
+    def test_multiple_instances_remain_independent(self):
+        finders = [
+            KeyFinder(["alpha"]),
+            KeyFinder(["beta"]),
+            KeyFinder(["gamma"]),
+        ]
+
+        probes = [
+            ["alpha", "beta"],
+            ["alpha", "beta"],
+            ["gamma", "alpha"],
+        ]
+
+        expected = [
+            ["alpha", None],
+            [None, "beta"],
+            ["gamma", None],
+        ]
+
+        actual = [
+            [
+                finder.spell_checker(word, max_deviation=0)
+                for word in words
+            ]
+            for finder, words in zip(finders, probes)
+        ]
+
+        self.assertEqual(actual, expected)
+
+    def test_text_campaigns_with_changing_dictionaries(self):
+        scenarios = [
+            {
+                "dictionary": SIMPLE_DICTIONARY,
+                "text": "A beutiful day. The sun is shinning.",
+                "max_deviation": 1,
+                "expected": "A beautiful day. The sun is shining.",
+            },
+            {
+                "dictionary": MEDICAL_DICTIONARY,
+                "text": "Blood somplles and lvels.",
+                "max_deviation": 2,
+                "expected": "Blood samples and levels.",
+            },
+        ]
+
+        for scenario in scenarios:
+            with self.subTest(text=scenario["text"]):
+                finder = KeyFinder(scenario["dictionary"])
+
+                self.assertEqual(
+                    correct_text(
+                        scenario["text"],
+                        finder,
+                        max_deviation=scenario["max_deviation"],
+                    ),
+                    scenario["expected"],
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
+</code></pre>
+</details>
+<hr/>
+<h1 id="tests-de-performance-et-de-charge"><a aria-label="Lien vers cette section" class="heading-anchor" href="#tests-de-performance-et-de-charge">#</a>Tests de performance et de charge</h1>
+<p>Les tests de performance sont séparés des tests fonctionnels afin d'éviter de rendre la boucle TDD quotidienne lente ou instable. Ils utilisent des dictionnaires générés de façon déterministe.</p>
+<div class="performance-tiers">
+<article class="perf-tier">
+<span class="perf-label">Standard</span>
+<strong>100 000 mots</strong>
+<p>Recherche approchée, lots de corrections et comparaison de montée en charge.</p>
+</article>
+<article class="perf-tier">
+<span class="perf-label">Large</span>
+<strong>500 000 mots</strong>
+<p>Construction, recherche exacte et mesure de mémoire. Niveau attendu pour le rendu.</p>
+</article>
+<article class="perf-tier">
+<span class="perf-label">Stress facultatif</span>
+<strong>1 000 000 mots</strong>
+<p>Recherche exacte à grande échelle. Activé séparément pour ne pas pénaliser les petites machines.</p>
+</article>
+</div>
+<h2 id="generateur-de-gros-dictionnaire"><a aria-label="Lien vers cette section" class="heading-anchor" href="#generateur-de-gros-dictionnaire">#</a>Générateur de gros dictionnaire</h2>
+<p>Le dictionnaire ne doit pas être stocké en dur dans le dépôt. Il est généré avec des mots uniques composés uniquement de lettres.</p>
+<pre><code class="language-python">def index_to_word(index: int, width: int = 8) -&gt; str:
+    letters = []
+    value = index
+
+    for _ in range(width):
+        value, remainder = divmod(value, 26)
+        letters.append(chr(ord("a") + remainder))
+
+    return "".join(reversed(letters))
+
+
+def make_dictionary(size: int) -&gt; list[str]:
+    return [index_to_word(index) for index in range(size)]</code></pre>
+<h2 id="protocole-de-mesure"><a aria-label="Lien vers cette section" class="heading-anchor" href="#protocole-de-mesure">#</a>Protocole de mesure</h2>
+<ol>
+<li>Générer le dictionnaire une seule fois lorsque le temps de recherche est mesuré.</li>
+<li>Séparer le temps de construction du temps de recherche.</li>
+<li>Effectuer plusieurs appels de chauffe avant la mesure.</li>
+<li>Utiliser <code>time.perf_counter()</code>.</li>
+<li>Comparer la médiane de plusieurs exécutions, pas une seule mesure.</li>
+<li>Placer le mot cible au début, au milieu et à la fin pour détecter une dépendance excessive à la position.</li>
+<li>Rendre les seuils configurables avec des variables d'environnement.</li>
+<li>Ne jamais remplacer une assertion fonctionnelle par une simple assertion de temps.</li>
+</ol>
+<h2 id="seuils-de-reference"><a aria-label="Lien vers cette section" class="heading-anchor" href="#seuils-de-reference">#</a>Seuils de référence</h2>
+<table>
+<thead><tr><th>Test</th><th>Volume</th><th>Résultat fonctionnel</th><th>Seuil par défaut</th><th>Priorité</th></tr></thead>
+<tbody>
+<tr><td>Construction</td><td>500 000 mots</td><td>instance créée</td><td>médiane ≤ 5 s</td><td>Bloquant</td></tr>
+<tr><td>Recherche exacte</td><td>500 000 mots</td><td><code>insurance</code></td><td>médiane ≤ 5 ms</td><td>Bloquant</td></tr>
+<tr><td>Recherche approchée</td><td>100 000 mots</td><td><code>isurance → insurance</code></td><td>médiane ≤ 750 ms</td><td>Bloquant</td></tr>
+<tr><td>Lot approché</td><td>100 requêtes / 100 000 mots</td><td>100 résultats corrects</td><td>≤ 5 s</td><td>Bloquant</td></tr>
+<tr><td>Mutations</td><td>1 000 ajouts + 1 000 retraits</td><td>taille finale correcte</td><td>médiane ≤ 1,5 s</td><td>Important</td></tr>
+<tr><td>Mémoire</td><td>500 000 mots</td><td>instance utilisable</td><td>pic ≤ 300 Mio</td><td>Secondaire</td></tr>
+<tr><td>Stress</td><td>1 000 000 mots</td><td><code>insurance</code></td><td>médiane ≤ 10 ms</td><td>Facultatif</td></tr>
+</tbody>
+</table>
+<blockquote>
+<p>Ces seuils sont volontairement configurables. Le recruteur peut les adapter à la machine utilisée, mais le même environnement doit être conservé pour tous les candidats.</p>
+</blockquote>
+<h2 id="resultats-a-saisir-dans-le-centre"><a aria-label="Lien vers cette section" class="heading-anchor" href="#resultats-a-saisir-dans-le-centre">#</a>Résultats à saisir dans le centre</h2>
+<p>Pour un test de performance, le résultat obtenu doit être saisi en JSON. Le centre vérifie à la fois la valeur fonctionnelle et le seuil.</p>
+<pre><code class="language-json">{
+  "result": "insurance",
+  "median_ms": 2.84
+}</code></pre>
+<p>Pour un test de construction :</p>
+<pre><code class="language-json">{
+  "dictionary_size": 500000,
+  "median_seconds": 1.92
+}</code></pre>
+<p>Pour le test de position :</p>
+<pre><code class="language-json">{
+  "fastest_ms": 0.03,
+  "slowest_ms": 0.07
+}</code></pre>
+<h2 id="execution-des-benchmarks"><a aria-label="Lien vers cette section" class="heading-anchor" href="#execution-des-benchmarks">#</a>Exécution des benchmarks</h2>
+<pre><code class="language-bash"># Tests fonctionnels rapides
+python -m unittest discover -v
+
+# Benchmarks standard et large
+RUN_PERF_TESTS=1 python -m unittest test_performance -v
+
+# Stress facultatif à un million de mots
+RUN_STRESS_TESTS=1 python -m unittest test_performance -v
+
+# Exemple avec seuils personnalisés
+RUN_PERF_TESTS=1 SPELLCHECK_MAX_EXACT_MEDIAN_MS=8 SPELLCHECK_MAX_APPROX_MEDIAN_MS=1200 python -m unittest test_performance -v</code></pre>
+<h2 id="fichier-de-tests-de-performance"><a aria-label="Lien vers cette section" class="heading-anchor" href="#fichier-de-tests-de-performance">#</a>Fichier de tests de performance</h2>
+<details class="source-file expanded-code">
+<summary><span>test_performance.py</span><button class="copy-inline" data-copy-target="performance-tests-code" type="button">Copier</button></summary>
+<pre id="performance-tests-code"><code class="language-python">import os
+import statistics
+import time
+import tracemalloc
+import unittest
+
+from key_finder import KeyFinder
+
+
+RUN_PERF_TESTS = os.getenv("RUN_PERF_TESTS") == "1"
+
+EXACT_DICTIONARY_SIZE = int(
+    os.getenv("SPELLCHECK_EXACT_DICTIONARY_SIZE", "500000")
+)
+APPROX_DICTIONARY_SIZE = int(
+    os.getenv("SPELLCHECK_APPROX_DICTIONARY_SIZE", "100000")
+)
+STRESS_DICTIONARY_SIZE = int(
+    os.getenv("SPELLCHECK_STRESS_DICTIONARY_SIZE", "1000000")
+)
+
+MAX_BUILD_SECONDS = float(
+    os.getenv("SPELLCHECK_MAX_BUILD_SECONDS", "5.0")
+)
+MAX_EXACT_MEDIAN_MS = float(
+    os.getenv("SPELLCHECK_MAX_EXACT_MEDIAN_MS", "5.0")
+)
+MAX_APPROX_MEDIAN_MS = float(
+    os.getenv("SPELLCHECK_MAX_APPROX_MEDIAN_MS", "750")
+)
+MAX_BATCH_SECONDS = float(
+    os.getenv("SPELLCHECK_MAX_BATCH_SECONDS", "5.0")
+)
+MAX_PEAK_MEMORY_MB = float(
+    os.getenv("SPELLCHECK_MAX_PEAK_MEMORY_MB", "300")
+)
+
+
+def index_to_word(index: int, width: int = 8) -&gt; str:
+    """Génère un mot déterministe composé uniquement de lettres."""
+    if index &lt; 0:
+        raise ValueError("index must be positive")
+
+    letters = []
+    value = index
+
+    for _ in range(width):
+        value, remainder = divmod(value, 26)
+        letters.append(chr(ord("a") + remainder))
+
+    return "".join(reversed(letters))
+
+
+def make_dictionary(
+    size: int,
+    *,
+    target: str | None = None,
+    target_position: str = "last",
+) -&gt; list[str]:
+    if size &lt; 0:
+        raise ValueError("size must be positive")
+
+    words = [index_to_word(index) for index in range(size)]
+
+    if target is None:
+        return words
+
+    if target_position == "first":
+        return [target, *words]
+
+    if target_position == "middle":
+        middle = len(words) // 2
+        return [*words[:middle], target, *words[middle:]]
+
+    if target_position == "last":
+        return [*words, target]
+
+    raise ValueError(f"unknown target_position: {target_position}")
+
+
+def median_call_ms(callback, *, warmup: int, runs: int) -&gt; float:
+    for _ in range(warmup):
+        callback()
+
+    durations = []
+
+    for _ in range(runs):
+        started_at = time.perf_counter()
+        callback()
+        durations.append((time.perf_counter() - started_at) * 1000)
+
+    return statistics.median(durations)
+
+
+@unittest.skipUnless(
+    RUN_PERF_TESTS,
+    "Définir RUN_PERF_TESTS=1 pour exécuter les benchmarks.",
+)
+class TestSpellCheckPerformance(unittest.TestCase):
+    def test_builds_five_hundred_thousand_word_dictionary(self):
+        durations = []
+
+        for _ in range(3):
+            dictionary = make_dictionary(EXACT_DICTIONARY_SIZE)
+
+            started_at = time.perf_counter()
+            finder = KeyFinder(dictionary)
+            durations.append(time.perf_counter() - started_at)
+
+            self.assertIsNotNone(finder)
+
+        median_seconds = statistics.median(durations)
+
+        self.assertLessEqual(median_seconds, MAX_BUILD_SECONDS)
+
+    def test_exact_lookup_in_five_hundred_thousand_words(self):
+        dictionary = make_dictionary(
+            EXACT_DICTIONARY_SIZE,
+            target="insurance",
+            target_position="last",
+        )
+        finder = KeyFinder(dictionary)
+
+        result = finder.spell_checker(
+            "insurance",
+            max_deviation=0,
+        )
+        median_ms = median_call_ms(
+            lambda: finder.spell_checker(
+                "insurance",
+                max_deviation=0,
+            ),
+            warmup=20,
+            runs=500,
+        )
+
+        self.assertEqual(result, "insurance")
+        self.assertLessEqual(median_ms, MAX_EXACT_MEDIAN_MS)
+
+    def test_exact_lookup_is_not_strongly_position_dependent(self):
+        medians = []
+
+        for position in ("first", "middle", "last"):
+            with self.subTest(position=position):
+                dictionary = make_dictionary(
+                    250000,
+                    target="insurance",
+                    target_position=position,
+                )
+                finder = KeyFinder(dictionary)
+
+                medians.append(
+                    median_call_ms(
+                        lambda: finder.spell_checker(
+                            "insurance",
+                            max_deviation=0,
+                        ),
+                        warmup=10,
+                        runs=300,
+                    )
+                )
+
+        fastest_ms = min(medians)
+        slowest_ms = max(medians)
+
+        self.assertLessEqual(
+            slowest_ms,
+            fastest_ms * 3 + 0.5,
+        )
+
+    def test_approximate_lookup_in_one_hundred_thousand_words(self):
+        dictionary = make_dictionary(
+            APPROX_DICTIONARY_SIZE,
+            target="insurance",
+            target_position="last",
+        )
+        finder = KeyFinder(dictionary)
+
+        result = finder.spell_checker(
+            "isurance",
+            max_deviation=1,
+        )
+        median_ms = median_call_ms(
+            lambda: finder.spell_checker(
+                "isurance",
+                max_deviation=1,
+            ),
+            warmup=5,
+            runs=20,
+        )
+
+        self.assertEqual(result, "insurance")
+        self.assertLessEqual(median_ms, MAX_APPROX_MEDIAN_MS)
+
+    def test_batch_of_one_hundred_approximate_queries(self):
+        targets = [
+            "benchmark" + index_to_word(index, width=5)
+            for index in range(100)
+        ]
+        dictionary = [
+            *make_dictionary(APPROX_DICTIONARY_SIZE),
+            *targets,
+        ]
+        finder = KeyFinder(dictionary)
+
+        misspelled_words = [
+            target[:3] + target[4:]
+            for target in targets
+        ]
+
+        started_at = time.perf_counter()
+        actual = [
+            finder.spell_checker(word, max_deviation=1)
+            for word in misspelled_words
+        ]
+        elapsed_seconds = time.perf_counter() - started_at
+
+        self.assertEqual(actual, targets)
+        self.assertLessEqual(elapsed_seconds, MAX_BATCH_SECONDS)
+
+    def test_peak_memory_with_five_hundred_thousand_words(self):
+        dictionary = make_dictionary(EXACT_DICTIONARY_SIZE)
+
+        tracemalloc.start()
+
+        try:
+            finder = KeyFinder(dictionary)
+            _, peak_bytes = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+
+        peak_mb = peak_bytes / 1024 / 1024
+
+        self.assertIsNotNone(finder)
+        self.assertLessEqual(peak_mb, MAX_PEAK_MEMORY_MB)
+
+
+@unittest.skipUnless(
+    os.getenv("RUN_STRESS_TESTS") == "1",
+    "Définir RUN_STRESS_TESTS=1 pour le test à un million de mots.",
+)
+class TestSpellCheckStress(unittest.TestCase):
+    def test_exact_lookup_in_one_million_words(self):
+        dictionary = make_dictionary(
+            STRESS_DICTIONARY_SIZE,
+            target="insurance",
+            target_position="last",
+        )
+        finder = KeyFinder(dictionary)
+
+        result = finder.spell_checker(
+            "insurance",
+            max_deviation=0,
+        )
+
+        median_ms = median_call_ms(
+            lambda: finder.spell_checker(
+                "insurance",
+                max_deviation=0,
+            ),
+            warmup=10,
+            runs=100,
+        )
+
+        self.assertEqual(result, "insurance")
+        self.assertLessEqual(median_ms, 10.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+</code></pre>
+</details>
+<h2 id="validation-recruteur-des-performances"><a aria-label="Lien vers cette section" class="heading-anchor" href="#validation-recruteur-des-performances">#</a>Validation recruteur des performances</h2>
+<ul>
+<li>les mesures sont reproductibles à quelques variations près ;</li>
+<li>le résultat fonctionnel reste correct sous charge ;</li>
+<li>la position d'un mot exact dans la liste source n'a pas d'impact majeur ;</li>
+<li>le candidat distingue correctement construction, recherche exacte et recherche approchée ;</li>
+<li>la solution ne génère pas récursivement toutes les chaînes possibles ;</li>
+<li>le candidat sait expliquer la consommation mémoire de ses index ;</li>
+<li>le test à un million de mots peut être désactivé sur une machine limitée.</li>
+</ul>
+<h1 id="bugs-et-incoherences-intentionnels"><a aria-label="Lien vers cette section" class="heading-anchor" href="#bugs-et-incoherences-intentionnels">#</a>Bugs et incohérences intentionnels</h1>
+<p>Le dépôt de départ contient plusieurs défauts. Ils font partie de l'exercice.</p>
+<p>Le candidat ne doit pas simplement réécrire tout le projet avant d'avoir ajouté des tests.</p>
+<p>Les catégories suivantes doivent être investiguées :</p>
+<ol>
+<li><p><strong>Portabilité</strong></p>
+<ul>
+<li>imports et casse des noms de fichiers.</li>
+</ul>
+</li>
+<li><p><strong>Bornes</strong></p>
+<ul>
+<li>début et fin d'un mot ;</li>
+<li>mot vide ;</li>
+<li>mot d'un seul caractère.</li>
+</ul>
+</li>
+<li><p><strong>État</strong></p>
+<ul>
+<li>attributs de classe ;</li>
+<li>listes mutables ;</li>
+<li>indépendance des instances.</li>
+</ul>
+</li>
+<li><p><strong>Algorithme</strong></p>
+<ul>
+<li>opération manquante ;</li>
+<li>candidats dupliqués ;</li>
+<li>recherche inutilement répétée ;</li>
+<li>résultat dépendant de l'ordre des boucles.</li>
+</ul>
+</li>
+<li><p><strong>Jeux de données</strong></p>
+<ul>
+<li>dictionnaire incomplet ;</li>
+<li>dictionnaire déclaré mais jamais utilisé ;</li>
+<li>exemple nécessitant plus d'une déviation.</li>
+</ul>
+</li>
+<li><p><strong>Intégration</strong></p>
+<ul>
+<li>casse et ponctuation perdues ;</li>
+<li>absence de test de fichier inexistant ;</li>
+<li>absence de test du texte complexe.</li>
+</ul>
+</li>
+</ol>
+<p>Tous les défauts ne doivent pas nécessairement être corrigés dès l'étape 0. Ils doivent être traités au moment où un test démontre le comportement attendu.</p>
+<hr/>
+<h1 id="matrice-minimale-de-tests"><a aria-label="Lien vers cette section" class="heading-anchor" href="#matrice-minimale-de-tests">#</a>Matrice minimale de tests</h1>
+<table>
+<thead>
+<tr>
+<th>Catégorie</th>
+<th>Entrée</th>
+<th>Dictionnaire</th>
+<th style="text-align:right">Déviation max.</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exact</td>
+<td><code>insurance</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">0</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>Aucun résultat</td>
+<td><code>banana</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">2</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>N + 1, début</td>
+<td><code>nsurance</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>N + 1, milieu</td>
+<td><code>isurance</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>N + 1, fin</td>
+<td><code>insuranc</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>N - 1, début</td>
+<td><code>xinsurance</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>N - 1, milieu</td>
+<td><code>insurrance</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>N - 1, fin</td>
+<td><code>insurancex</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>Mutation</td>
+<td><code>insurence</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>Permutation</td>
+<td><code>insurnace</code></td>
+<td><code>insurance</code></td>
+<td style="text-align:right">1</td>
+<td><code>insurance</code></td>
+</tr>
+<tr>
+<td>Déviation 2</td>
+<td><code>somplles</code></td>
+<td><code>samples</code></td>
+<td style="text-align:right">2</td>
+<td><code>samples</code></td>
+</tr>
+<tr>
+<td>Limite dépassée</td>
+<td><code>somplles</code></td>
+<td><code>samples</code></td>
+<td style="text-align:right">1</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>Dictionnaire vide</td>
+<td><code>insurance</code></td>
+<td>aucun mot</td>
+<td style="text-align:right">2</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>Mot vide</td>
+<td>chaîne vide</td>
+<td><code>insurance</code></td>
+<td style="text-align:right">2</td>
+<td><code>None</code></td>
+</tr>
+</tbody>
+</table>
+<p>Cette matrice est un minimum. Elle ne remplace pas les cas limites propres à chaque étape.</p>
+<hr/>
+<h1 id="gestion-des-erreurs"><a aria-label="Lien vers cette section" class="heading-anchor" href="#gestion-des-erreurs">#</a>Gestion des erreurs</h1>
+<p>Les comportements suivants doivent être explicites et testés :</p>
+<h3 id="fichier-introuvable"><a aria-label="Lien vers cette section" class="heading-anchor" href="#fichier-introuvable">#</a>Fichier introuvable</h3>
+<p>Une exception claire doit être propagée ou transformée en erreur métier documentée.</p>
+<p>Le programme ne doit pas masquer silencieusement le problème.</p>
+<h3 id="dictionnaire-invalide"><a aria-label="Lien vers cette section" class="heading-anchor" href="#dictionnaire-invalide">#</a>Dictionnaire invalide</h3>
+<p>Le candidat doit décider et documenter le comportement pour :</p>
+<ul>
+<li><code>None</code> à la place du dictionnaire ;</li>
+<li>une entrée qui n'est pas une chaîne ;</li>
+<li>une chaîne vide ;</li>
+<li>des doublons ;</li>
+<li>des différences de casse.</li>
+</ul>
+<h3 id="parametres-invalides"><a aria-label="Lien vers cette section" class="heading-anchor" href="#parametres-invalides">#</a>Paramètres invalides</h3>
+<p>Les valeurs suivantes doivent être refusées :</p>
+<ul>
+<li>déviation maximale négative ;</li>
+<li>limite de suggestions négative.</li>
+</ul>
+<p>L'exception choisie doit être cohérente, typiquement <code>ValueError</code> ou <code>TypeError</code>.</p>
+<hr/>
+<h1 id="livrables-attendus"><a aria-label="Lien vers cette section" class="heading-anchor" href="#livrables-attendus">#</a>Livrables attendus</h1>
+<p>Le dépôt final doit contenir :</p>
+<pre><code class="language-text">.
+├── data/
+│   ├── complex_text.txt
+│   └── text.txt
+├── key_finder.py
+├── main.py
+├── read_file.py
+├── test_key_finder.py
+├── test_read_file.py
+├── test_text_correction.py
+└── README.md
+</code></pre>
+<p>Le découpage exact des tests peut varier.</p>
+<p>Le rendu doit inclure :</p>
+<ol>
+<li>le code source ;</li>
+<li>la suite de tests ;</li>
+<li>le README mis à jour si des choix ont été faits ;</li>
+<li>un historique Git lisible ;</li>
+<li>une courte section expliquant :<ul>
+<li>les bugs trouvés ;</li>
+<li>les décisions prises ;</li>
+<li>la complexité de l'algorithme ;</li>
+<li>les améliorations envisagées.</li>
+</ul>
+</li>
+</ol>
+<hr/>
+<h1 id="definition-de-termine"><a aria-label="Lien vers cette section" class="heading-anchor" href="#definition-de-termine">#</a>Définition de terminé</h1>
+<p>Le socle est considéré comme terminé lorsque :</p>
+<ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox">tous les tests passent avec <code id="doneTestCommand">python -m unittest discover -v</code> ;</input></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox">les corrections N, N + 1 et N - 1 fonctionnent ;</input></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>la mutation fonctionne ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>la permutation adjacente fonctionne ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>la déviation maximale est configurable ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>les cas ambigus sont déterministes ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>le dictionnaire est modifiable sans fuite d'état ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>le texte simple est corrigé sans perdre sa mise en forme ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>le texte complexe est corrigé avec une déviation maximale de 2 ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>le mot <code>samples</code> est présent dans le dictionnaire utilisé pour le texte complexe ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>les erreurs et cas limites importants sont couverts ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>aucune bibliothèque externe ne réalise le cœur de l'algorithme ;</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"/>le candidat peut expliquer son approche.</li>
+</ul>
+<hr/>
+<h1 id="ce-que-nous-evaluons"><a aria-label="Lien vers cette section" class="heading-anchor" href="#ce-que-nous-evaluons">#</a>Ce que nous évaluons</h1>
+<h2 id="1-demarche-tdd-25-points"><a aria-label="Lien vers cette section" class="heading-anchor" href="#1-demarche-tdd-25-points">#</a>1. Démarche TDD — 25 points</h2>
+<ul>
+<li>tests écrits avant les comportements ;</li>
+<li>progression visible ;</li>
+<li>tests lisibles et ciblés ;</li>
+<li>qualité des cas limites ;</li>
+<li>absence de tests dépendant de détails internes inutiles.</li>
+</ul>
+<h2 id="2-correction-fonctionnelle-30-points"><a aria-label="Lien vers cette section" class="heading-anchor" href="#2-correction-fonctionnelle-30-points">#</a>2. Correction fonctionnelle — 30 points</h2>
+<ul>
+<li>exact, insertion, suppression, substitution ;</li>
+<li>transposition ;</li>
+<li>déviation configurable ;</li>
+<li>ambiguïtés ;</li>
+<li>correction des deux textes.</li>
+</ul>
+<h2 id="3-conception-20-points"><a aria-label="Lien vers cette section" class="heading-anchor" href="#3-conception-20-points">#</a>3. Conception — 20 points</h2>
+<ul>
+<li>responsabilités séparées ;</li>
+<li>état correctement encapsulé ;</li>
+<li>API cohérente ;</li>
+<li>absence de duplication importante ;</li>
+<li>code facile à faire évoluer.</li>
+</ul>
+<h2 id="4-robustesse-15-points"><a aria-label="Lien vers cette section" class="heading-anchor" href="#4-robustesse-15-points">#</a>4. Robustesse — 15 points</h2>
+<ul>
+<li>entrées invalides ;</li>
+<li>bornes ;</li>
+<li>indépendance des instances ;</li>
+<li>portabilité ;</li>
+<li>résultat déterministe.</li>
+</ul>
+<h2 id="5-communication-10-points"><a aria-label="Lien vers cette section" class="heading-anchor" href="#5-communication-10-points">#</a>5. Communication — 10 points</h2>
+<ul>
+<li>noms explicites ;</li>
+<li>README à jour ;</li>
+<li>commits compréhensibles ;</li>
+<li>capacité à expliquer les compromis.</li>
+</ul>
+<hr/>
+<h1 id="questions-possibles-pendant-l-entretien"><a aria-label="Lien vers cette section" class="heading-anchor" href="#questions-possibles-pendant-l-entretien">#</a>Questions possibles pendant l'entretien</h1>
+<p>Le candidat doit être prêt à discuter des points suivants :</p>
+<ol>
+<li>Pourquoi le test initial sur <code>isurance</code> ne suffit-il pas ?</li>
+<li>Quelle position d'insertion est facile à oublier ?</li>
+<li>Pourquoi un attribut de classe mutable peut-il poser problème ?</li>
+<li>Pourquoi une liste et un <code>set</code> ne répondent-ils pas exactement au même besoin ici ?</li>
+<li>Comment conserver à la fois une recherche exacte rapide et l'ordre du dictionnaire ?</li>
+<li>Comment départager deux mots à la même déviation ?</li>
+<li>Quelle différence existe entre une substitution et une insertion suivie d'une suppression ?</li>
+<li>Pourquoi la transposition mérite-t-elle une opération dédiée ?</li>
+<li>Comment préserver les espaces et la ponctuation d'un texte ?</li>
+<li>Quelle serait la complexité avec un dictionnaire de dix mille mots ?</li>
+<li>Que faudrait-il changer pour plusieurs millions de mots ?</li>
+<li>Quels tests ont permis de découvrir les bugs présents dans le code initial ?</li>
+</ol>
+<hr/>
+<h1 id="extensions-facultatives"><a aria-label="Lien vers cette section" class="heading-anchor" href="#extensions-facultatives">#</a>Extensions facultatives</h1>
+<p>Ces extensions ne doivent être commencées qu'après stabilisation du socle.</p>
+<h2 id="bonus-a-casse-unicode"><a aria-label="Lien vers cette section" class="heading-anchor" href="#bonus-a-casse-unicode">#</a>Bonus A — Casse Unicode</h2>
+<p>Prendre en charge les mots accentués et utiliser une normalisation Unicode documentée.</p>
+<p>Exemples :</p>
+<pre><code class="language-text">ecole -&gt; école
+ÉCOLE -&gt; ÉCOLE
+</code></pre>
+<h2 id="bonus-b-frequence-des-mots"><a aria-label="Lien vers cette section" class="heading-anchor" href="#bonus-b-frequence-des-mots">#</a>Bonus B — Fréquence des mots</h2>
+<p>Accepter un poids ou une fréquence par mot afin de départager les candidats :</p>
+<pre><code class="language-python">{
+    "their": 5000,
+    "there": 8000,
+}
+</code></pre>
+<p>Ordre possible :</p>
+<ol>
+<li>plus petite déviation ;</li>
+<li>fréquence la plus élevée ;</li>
+<li>ordre initial.</li>
+</ol>
+<h2 id="bonus-c-rapport-de-correction"><a aria-label="Lien vers cette section" class="heading-anchor" href="#bonus-c-rapport-de-correction">#</a>Bonus C — Rapport de correction</h2>
+<p>Retourner les modifications effectuées :</p>
+<pre><code class="language-python">Correction(
+    original="beutiful",
+    corrected="beautiful",
+    deviation=1,
+    operation="insertion",
+)
+</code></pre>
+<h2 id="bonus-d-mode-strict-et-mode-suggestion"><a aria-label="Lien vers cette section" class="heading-anchor" href="#bonus-d-mode-strict-et-mode-suggestion">#</a>Bonus D — Mode strict et mode suggestion</h2>
+<ul>
+<li>mode strict : ne modifie jamais automatiquement un cas ambigu ;</li>
+<li>mode suggestion : retourne plusieurs candidats ;</li>
+<li>mode automatique : applique la règle de classement.</li>
+</ul>
+<h2 id="bonus-e-interface-en-ligne-de-commande"><a aria-label="Lien vers cette section" class="heading-anchor" href="#bonus-e-interface-en-ligne-de-commande">#</a>Bonus E — Interface en ligne de commande</h2>
+<p>Exemple :</p>
+<pre><code class="language-bash">python main.py \
+    --file data/complex_text.txt \
+    --max-deviation 2 \
+    --suggestions 3
+</code></pre>
+<p>Le programme doit alors afficher :</p>
+<ul>
+<li>le texte original ;</li>
+<li>le texte corrigé ;</li>
+<li>le nombre de corrections ;</li>
+<li>les mots non résolus.</li>
+</ul>
+<hr/>
+<h1 id="note-finale-au-candidat"><a aria-label="Lien vers cette section" class="heading-anchor" href="#note-finale-au-candidat">#</a>Note finale au candidat</h1>
+<p>Nous n'attendons pas uniquement une solution qui « fonctionne sur les exemples ».</p>
+<p>Nous cherchons une démarche démontrant que vous savez :</p>
+<ul>
+<li>comprendre un code existant ;</li>
+<li>remettre en question une implémentation apparemment fonctionnelle ;</li>
+<li>transformer un besoin en tests ;</li>
+<li>progresser par petits incréments ;</li>
+<li>concevoir une API prévisible ;</li>
+<li>traiter les cas limites ;</li>
+<li>expliquer vos choix.</li>
+</ul>
+<p>Commencez petit.</p>
+<p>Faites échouer un test.</p>
+<p>Faites-le passer.</p>
+<p>Puis améliorez le code sans casser ce qui fonctionne.</p>
+</article>
+</div>
+</main>
+</div>
+<a aria-label="Revenir en haut" class="back-top" href="#top" id="backTop">↑</a>
+<div aria-live="polite" class="toast" id="toast" role="status"></div>
+<script>
+
+const LANGUAGE_PROFILES = {"python": {"label": "Python", "version": "Python 3.10+", "framework": "unittest", "test": "python -m unittest discover -v", "run": "python main.py", "perf": "RUN_LARGE_SCALE=1 python -m unittest test_spellcheck_scaling -v", "null": "None", "errors": {"ValueError": "ValueError", "TypeError": "TypeError", "FileNotFoundError": "FileNotFoundError"}, "methods": {"spell_checker": "spell_checker", "spell_check_many": "spell_check_many", "correct_text": "correct_text", "extract_words_from_file": "extract_words_from_file", "add_word": "add_word", "remove_word": "remove_word", "find_candidates": "find_candidates", "contains": "contains", "distance": "distance", "suggest": "suggest", "constructor": "KeyFinder(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── data/\n│   ├── complex_text.txt\n│   └── text.txt\n├── key_finder.py\n├── read_file.py\n├── main.py\n├── test_key_finder.py\n└── README.md", "files": [["key_finder.py", "python", "class KeyFinder:\n    dictionary = []\n    alphabet = \"abcdefghijklmnopqrstuvwxyz\"\n\n    def __init__(self, dictionary):\n        self.dictionary = dictionary\n\n    def spell_checker(self, word: str) -> str | None:\n        candidates = [word]\n        keyword_found = None\n        for i, _ in enumerate(word):\n            for letter in self.alphabet:\n                candidates.append(word[:i] + letter + word[i:])\n            for candidate in candidates:\n                for keyword in self.dictionary:\n                    if keyword == candidate:\n                        keyword_found = candidate\n        return keyword_found"], ["read_file.py", "python", "import re\n\ndef extract_words_from_file(file_path: str) -> list[str]:\n    with open(file_path, \"r\", encoding=\"utf-8\") as file:\n        text = file.read()\n    return re.findall(r\"[a-zA-Z]+\", text.lower())"], ["test_key_finder.py", "python", "import unittest\nfrom key_finder import KeyFinder\n\nclass TestKeywordFinder(unittest.TestCase):\n    def test_find_keyword_trivial_case(self):\n        finder = KeyFinder([\"insurance\"])\n        self.assertEqual(finder.spell_checker(\"insurance\"), \"insurance\")\n\n    def test_find_keyword_with_one_typo(self):\n        finder = KeyFinder([\"insurance\"])\n        self.assertEqual(finder.spell_checker(\"isurance\"), \"insurance\")"]], "unit": "class TestKeywordFinder(unittest.TestCase):\n    def test_missing_letter(self):\n        finder = KeyFinder([\"insurance\"])\n        self.assertEqual(finder.spell_checker(\"isurance\"), \"insurance\")", "performance": "def test_dictionary_10k_story_100k(self):\n    dictionary = build_dictionary(10_000)\n    story = build_story(dictionary, 100_000)\n    finder = KeyFinder(dictionary)\n    started = time.perf_counter()\n    corrected = [finder.spell_checker(word) or word for word in story.words]\n    elapsed = time.perf_counter() - started\n    self.assertEqual(corrected, story.expected)\n    self.assertLessEqual(elapsed, 40.0)"}, "javascript": {"label": "JavaScript", "version": "Node.js 20+", "framework": "node:test + node:assert", "test": "node --test", "run": "node main.js", "perf": "RUN_LARGE_SCALE=1 node --test test/spellcheck-scaling.test.js", "null": "null", "errors": {"ValueError": "RangeError", "TypeError": "TypeError", "FileNotFoundError": "ENOENT"}, "methods": {"spell_checker": "spellChecker", "spell_check_many": "spellCheckMany", "correct_text": "correctText", "extract_words_from_file": "extractWordsFromFile", "add_word": "addWord", "remove_word": "removeWord", "find_candidates": "findCandidates", "contains": "contains", "distance": "distance", "suggest": "suggest", "constructor": "new KeyFinder(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── data/\n├── src/\n│   ├── key-finder.js\n│   └── read-file.js\n├── test/\n│   └── key-finder.test.js\n├── main.js\n├── package.json\n└── README.md", "files": [["src/key-finder.js", "javascript", "export class KeyFinder {\n  static dictionary = [];\n  static alphabet = \"abcdefghijklmnopqrstuvwxyz\";\n\n  constructor(dictionary) {\n    this.dictionary = dictionary;\n  }\n\n  spellChecker(word) {\n    const candidates = [word];\n    let keywordFound = null;\n    for (let i = 0; i < word.length; i += 1) {\n      for (const letter of KeyFinder.alphabet) {\n        candidates.push(word.slice(0, i) + letter + word.slice(i));\n      }\n      for (const candidate of candidates) {\n        for (const keyword of this.dictionary) {\n          if (keyword === candidate) keywordFound = candidate;\n        }\n      }\n    }\n    return keywordFound;\n  }\n}"], ["src/read-file.js", "javascript", "import { readFile } from \"node:fs/promises\";\nexport async function extractWordsFromFile(path) {\n  const text = await readFile(path, \"utf8\");\n  return text.toLowerCase().match(/[a-zA-Z]+/g) ?? [];\n}"], ["test/key-finder.test.js", "javascript", "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { KeyFinder } from \"../src/key-finder.js\";\n\ntest(\"one missing letter\", () => {\n  const finder = new KeyFinder([\"insurance\"]);\n  assert.equal(finder.spellChecker(\"isurance\"), \"insurance\");\n});"]], "unit": "test(\"one missing letter\", () => {\n  const finder = new KeyFinder([\"insurance\"]);\n  assert.equal(finder.spellChecker(\"isurance\"), \"insurance\");\n});", "performance": "test(\"10k dictionary / 100k story\", { skip: process.env.RUN_LARGE_SCALE !== \"1\" }, () => {\n  const dictionary = buildDictionary(10_000);\n  const story = buildStory(dictionary, 100_000);\n  const finder = new KeyFinder(dictionary);\n  const started = performance.now();\n  const corrected = story.words.map(word => finder.spellChecker(word) ?? word);\n  assert.deepEqual(corrected, story.expected);\n  assert.ok((performance.now() - started) / 1000 <= 40);\n});"}, "java": {"label": "Java", "version": "Java 21+", "framework": "JUnit 5 + Maven", "test": "mvn test", "run": "mvn -q exec:java -Dexec.mainClass=org.example.Main", "perf": "RUN_LARGE_SCALE=1 mvn test -Dtest=SpellCheckScalingTest", "null": "null", "errors": {"ValueError": "IllegalArgumentException", "TypeError": "IllegalArgumentException", "FileNotFoundError": "NoSuchFileException"}, "methods": {"spell_checker": "spellChecker", "spell_check_many": "spellCheckMany", "correct_text": "correctText", "extract_words_from_file": "extractWordsFromFile", "add_word": "addWord", "remove_word": "removeWord", "find_candidates": "findCandidates", "contains": "contains", "distance": "distance", "suggest": "suggest", "constructor": "new KeyFinder(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── data/\n├── src/main/java/org/example/\n│   ├── KeyFinder.java\n│   ├── ReadFile.java\n│   └── Main.java\n├── src/test/java/org/example/\n│   └── KeyFinderTest.java\n├── pom.xml\n└── README.md", "files": [["src/main/java/org/example/KeyFinder.java", "java", "package org.example;\nimport java.util.*;\n\npublic class KeyFinder {\n    private static List<String> dictionary = new ArrayList<>();\n    private static final String ALPHABET = \"abcdefghijklmnopqrstuvwxyz\";\n\n    public KeyFinder(List<String> dictionary) {\n        KeyFinder.dictionary = dictionary;\n    }\n\n    public String spellChecker(String word) {\n        List<String> candidates = new ArrayList<>();\n        candidates.add(word);\n        String found = null;\n        for (int i = 0; i < word.length(); i++) {\n            for (char letter : ALPHABET.toCharArray()) {\n                candidates.add(word.substring(0, i) + letter + word.substring(i));\n            }\n            for (String candidate : candidates) {\n                for (String keyword : dictionary) {\n                    if (keyword.equals(candidate)) found = candidate;\n                }\n            }\n        }\n        return found;\n    }\n}"], ["src/test/java/org/example/KeyFinderTest.java", "java", "package org.example;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport java.util.List;\nimport org.junit.jupiter.api.Test;\n\nclass KeyFinderTest {\n    @Test void oneMissingLetter() {\n        KeyFinder finder = new KeyFinder(List.of(\"insurance\"));\n        assertEquals(\"insurance\", finder.spellChecker(\"isurance\"));\n    }\n}"]], "unit": "@Test\nvoid oneMissingLetter() {\n    KeyFinder finder = new KeyFinder(List.of(\"insurance\"));\n    assertEquals(\"insurance\", finder.spellChecker(\"isurance\"));\n}", "performance": "@Test\n@EnabledIfEnvironmentVariable(named = \"RUN_LARGE_SCALE\", matches = \"1\")\nvoid dictionary10kStory100k() {\n    List<String> dictionary = Fixtures.buildDictionary(10_000);\n    Story story = Fixtures.buildStory(dictionary, 100_000);\n    KeyFinder finder = new KeyFinder(dictionary);\n    Instant start = Instant.now();\n    List<String> corrected = story.words().stream()\n        .map(word -> Objects.requireNonNullElse(finder.spellChecker(word), word))\n        .toList();\n    assertEquals(story.expected(), corrected);\n    assertTrue(Duration.between(start, Instant.now()).toSeconds() <= 40);\n}"}, "php": {"label": "PHP", "version": "PHP 8.2+", "framework": "PHPUnit 11", "test": "./vendor/bin/phpunit", "run": "php main.php", "perf": "RUN_LARGE_SCALE=1 ./vendor/bin/phpunit tests/SpellCheckScalingTest.php", "null": "null", "errors": {"ValueError": "InvalidArgumentException", "TypeError": "TypeError", "FileNotFoundError": "RuntimeException"}, "methods": {"spell_checker": "spellChecker", "spell_check_many": "spellCheckMany", "correct_text": "correctText", "extract_words_from_file": "extractWordsFromFile", "add_word": "addWord", "remove_word": "removeWord", "find_candidates": "findCandidates", "contains": "contains", "distance": "distance", "suggest": "suggest", "constructor": "new KeyFinder(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── data/\n├── src/\n│   ├── KeyFinder.php\n│   └── ReadFile.php\n├── tests/\n│   └── KeyFinderTest.php\n├── main.php\n├── composer.json\n└── README.md", "files": [["src/KeyFinder.php", "php", "<?php\ndeclare(strict_types=1);\n\nfinal class KeyFinder {\n    private static array $dictionary = [];\n    private const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';\n\n    public function __construct(array $dictionary) {\n        self::$dictionary = $dictionary;\n    }\n\n    public function spellChecker(string $word): ?string {\n        $candidates = [$word];\n        $found = null;\n        for ($i = 0; $i < strlen($word); $i++) {\n            foreach (str_split(self::ALPHABET) as $letter) {\n                $candidates[] = substr($word, 0, $i) . $letter . substr($word, $i);\n            }\n            foreach ($candidates as $candidate) {\n                foreach (self::$dictionary as $keyword) {\n                    if ($keyword === $candidate) $found = $candidate;\n                }\n            }\n        }\n        return $found;\n    }\n}"], ["tests/KeyFinderTest.php", "php", "<?php\nuse PHPUnit\\Framework\\TestCase;\n\nfinal class KeyFinderTest extends TestCase {\n    public function testOneMissingLetter(): void {\n        $finder = new KeyFinder(['insurance']);\n        self::assertSame('insurance', $finder->spellChecker('isurance'));\n    }\n}"]], "unit": "public function testOneMissingLetter(): void\n{\n    $finder = new KeyFinder(['insurance']);\n    self::assertSame('insurance', $finder->spellChecker('isurance'));\n}", "performance": "public function testDictionary10kStory100k(): void\n{\n    if (getenv('RUN_LARGE_SCALE') !== '1') $this->markTestSkipped();\n    $dictionary = Fixtures::buildDictionary(10_000);\n    $story = Fixtures::buildStory($dictionary, 100_000);\n    $finder = new KeyFinder($dictionary);\n    $started = hrtime(true);\n    $corrected = array_map(fn ($word) => $finder->spellChecker($word) ?? $word, $story->words);\n    self::assertSame($story->expected, $corrected);\n    self::assertLessThanOrEqual(40.0, (hrtime(true) - $started) / 1e9);\n}"}, "go": {"label": "Go", "version": "Go 1.22+", "framework": "package testing", "test": "go test ./... -v", "run": "go run ./cmd/spellcheck", "perf": "RUN_LARGE_SCALE=1 go test ./... -run TestScaling -v", "null": "nil", "errors": {"ValueError": "ErrInvalidDeviation", "TypeError": "ErrInvalidDictionary", "FileNotFoundError": "os.ErrNotExist"}, "methods": {"spell_checker": "SpellCheck", "spell_check_many": "SpellCheckMany", "correct_text": "CorrectText", "extract_words_from_file": "ExtractWordsFromFile", "add_word": "AddWord", "remove_word": "RemoveWord", "find_candidates": "FindCandidates", "contains": "Contains", "distance": "Distance", "suggest": "Suggest", "constructor": "NewKeyFinder(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── cmd/spellcheck/main.go\n├── data/\n├── internal/spellcheck/\n│   ├── keyfinder.go\n│   ├── readfile.go\n│   └── keyfinder_test.go\n├── go.mod\n└── README.md", "files": [["internal/spellcheck/keyfinder.go", "go", "package spellcheck\nconst alphabet = \"abcdefghijklmnopqrstuvwxyz\"\nvar dictionary []string\n\ntype KeyFinder struct{}\nfunc NewKeyFinder(words []string) *KeyFinder {\n    dictionary = words\n    return &KeyFinder{}\n}\nfunc (finder *KeyFinder) SpellCheck(word string) *string {\n    candidates := []string{word}\n    var found *string\n    for i := 0; i < len(word); i++ {\n        for _, letter := range alphabet {\n            candidates = append(candidates, word[:i]+string(letter)+word[i:])\n        }\n        for _, candidate := range candidates {\n            for _, keyword := range dictionary {\n                if keyword == candidate { value := candidate; found = &value }\n            }\n        }\n    }\n    return found\n}"], ["internal/spellcheck/keyfinder_test.go", "go", "package spellcheck\nimport \"testing\"\n\nfunc TestOneMissingLetter(t *testing.T) {\n    finder := NewKeyFinder([]string{\"insurance\"})\n    actual := finder.SpellCheck(\"isurance\")\n    if actual == nil || *actual != \"insurance\" {\n        t.Fatalf(\"got %v, want insurance\", actual)\n    }\n}"]], "unit": "func TestOneMissingLetter(t *testing.T) {\n    finder := NewKeyFinder([]string{\"insurance\"})\n    actual := finder.SpellCheck(\"isurance\")\n    if actual == nil || *actual != \"insurance\" {\n        t.Fatalf(\"got %v, want insurance\", actual)\n    }\n}", "performance": "func TestScaling10k100k(t *testing.T) {\n    if os.Getenv(\"RUN_LARGE_SCALE\") != \"1\" { t.Skip() }\n    dictionary := buildDictionary(10_000)\n    story := buildStory(dictionary, 100_000)\n    finder := NewKeyFinder(dictionary)\n    started := time.Now()\n    corrected := correctStory(finder, story.Words)\n    if !slices.Equal(corrected, story.Expected) { t.Fatal(\"mismatch\") }\n    if time.Since(started) > 40*time.Second { t.Fatal(\"too slow\") }\n}"}, "rust": {"label": "Rust", "version": "Rust 1.75+", "framework": "cargo test", "test": "cargo test -- --nocapture", "run": "cargo run --bin spellcheck", "perf": "RUN_LARGE_SCALE=1 cargo test scaling -- --nocapture", "null": "None", "errors": {"ValueError": "SpellError::InvalidDeviation", "TypeError": "SpellError::InvalidDictionary", "FileNotFoundError": "std::io::ErrorKind::NotFound"}, "methods": {"spell_checker": "spell_check", "spell_check_many": "spell_check_many", "correct_text": "correct_text", "extract_words_from_file": "extract_words_from_file", "add_word": "add_word", "remove_word": "remove_word", "find_candidates": "find_candidates", "contains": "contains", "distance": "distance", "suggest": "suggest", "constructor": "KeyFinder::new(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── data/\n├── src/\n│   ├── bin/spellcheck.rs\n│   ├── key_finder.rs\n│   ├── read_file.rs\n│   └── lib.rs\n├── tests/key_finder_test.rs\n├── Cargo.toml\n└── README.md", "files": [["src/key_finder.rs", "rust", "const ALPHABET: &str = \"abcdefghijklmnopqrstuvwxyz\";\npub struct KeyFinder { dictionary: Vec<String> }\nimpl KeyFinder {\n    pub fn new(dictionary: Vec<String>) -> Self { Self { dictionary } }\n    pub fn spell_check(&self, word: &str) -> Option<String> {\n        let mut candidates = vec![word.to_string()];\n        let mut found = None;\n        for i in 0..word.len() {\n            for letter in ALPHABET.chars() {\n                candidates.push(format!(\"{}{}{}\", &word[..i], letter, &word[i..]));\n            }\n            for candidate in &candidates {\n                for keyword in &self.dictionary {\n                    if keyword == candidate { found = Some(candidate.clone()); }\n                }\n            }\n        }\n        found\n    }\n}"], ["tests/key_finder_test.rs", "rust", "use spellcheck::KeyFinder;\n\n#[test]\nfn one_missing_letter() {\n    let finder = KeyFinder::new(vec![\"insurance\".into()]);\n    assert_eq!(finder.spell_check(\"isurance\"), Some(\"insurance\".into()));\n}"]], "unit": "#[test]\nfn one_missing_letter() {\n    let finder = KeyFinder::new(vec![\"insurance\".into()]);\n    assert_eq!(finder.spell_check(\"isurance\"), Some(\"insurance\".into()));\n}", "performance": "#[test]\nfn scaling_10k_100k() {\n    if std::env::var(\"RUN_LARGE_SCALE\").as_deref() != Ok(\"1\") { return; }\n    let dictionary = build_dictionary(10_000);\n    let story = build_story(&dictionary, 100_000);\n    let finder = KeyFinder::new(dictionary);\n    let started = Instant::now();\n    let corrected = correct_story(&finder, &story.words);\n    assert_eq!(corrected, story.expected);\n    assert!(started.elapsed().as_secs_f64() <= 40.0);\n}"}, "c": {"label": "C", "version": "C17", "framework": "assert + runner maison", "test": "make test", "run": "make run", "perf": "RUN_LARGE_SCALE=1 make test-scaling", "null": "NULL", "errors": {"ValueError": "KEYFINDER_ERR_INVALID_ARGUMENT", "TypeError": "KEYFINDER_ERR_INVALID_DICTIONARY", "FileNotFoundError": "ENOENT"}, "methods": {"spell_checker": "key_finder_spell_check", "spell_check_many": "key_finder_spell_check_many", "correct_text": "correct_text", "extract_words_from_file": "extract_words_from_file", "add_word": "key_finder_add_word", "remove_word": "key_finder_remove_word", "find_candidates": "key_finder_find_candidates", "contains": "key_finder_contains", "distance": "key_finder_distance", "suggest": "key_finder_suggest", "constructor": "key_finder_init(...)", "KeyFinder": "KeyFinder"}, "tree": ".\n├── data/\n├── include/key_finder.h\n├── src/\n│   ├── key_finder.c\n│   ├── read_file.c\n│   └── main.c\n├── tests/test_key_finder.c\n├── Makefile\n└── README.md", "files": [["include/key_finder.h", "c", "#ifndef KEY_FINDER_H\n#define KEY_FINDER_H\n#include <stddef.h>\ntypedef struct { const char **dictionary; size_t dictionary_size; } KeyFinder;\nvoid key_finder_init(KeyFinder *finder, const char **dictionary, size_t size);\nchar *key_finder_spell_check(const KeyFinder *finder, const char *word);\n#endif"], ["src/key_finder.c", "c", "#include \"key_finder.h\"\n#include <stdlib.h>\n#include <string.h>\nstatic const char *ALPHABET = \"abcdefghijklmnopqrstuvwxyz\";\n\nvoid key_finder_init(KeyFinder *finder, const char **dictionary, size_t size) {\n    finder->dictionary = dictionary;\n    finder->dictionary_size = size;\n}\nchar *key_finder_spell_check(const KeyFinder *finder, const char *word) {\n    size_t length = strlen(word);\n    for (size_t i = 0; i < length; ++i) {\n        for (const char *letter = ALPHABET; *letter; ++letter) {\n            char *candidate = malloc(length + 2);\n            memcpy(candidate, word, i);\n            candidate[i] = *letter;\n            strcpy(candidate + i + 1, word + i);\n            for (size_t k = 0; k < finder->dictionary_size; ++k) {\n                if (strcmp(candidate, finder->dictionary[k]) == 0) return candidate;\n            }\n            free(candidate);\n        }\n    }\n    return NULL;\n}"], ["tests/test_key_finder.c", "c", "#include \"key_finder.h\"\n#include <assert.h>\n#include <stdlib.h>\n#include <string.h>\n\nstatic void test_one_missing_letter(void) {\n    const char *dictionary[] = {\"insurance\"};\n    KeyFinder finder;\n    key_finder_init(&finder, dictionary, 1);\n    char *actual = key_finder_spell_check(&finder, \"isurance\");\n    assert(actual != NULL && strcmp(actual, \"insurance\") == 0);\n    free(actual);\n}\nint main(void) { test_one_missing_letter(); return 0; }"]], "unit": "static void test_one_missing_letter(void) {\n    const char *dictionary[] = {\"insurance\"};\n    KeyFinder finder;\n    key_finder_init(&finder, dictionary, 1);\n    char *actual = key_finder_spell_check(&finder, \"isurance\");\n    assert(actual != NULL && strcmp(actual, \"insurance\") == 0);\n    free(actual);\n}", "performance": "static void test_scaling_10k_100k(void) {\n    Dictionary dictionary = build_dictionary(10000);\n    Story story = build_story(&dictionary, 100000);\n    KeyFinder finder;\n    key_finder_init(&finder, dictionary.words, dictionary.size);\n    double started = monotonic_seconds();\n    char **corrected = correct_story(&finder, &story);\n    assert_story_equals(corrected, story.expected, story.size);\n    assert(monotonic_seconds() - started <= 40.0);\n}"}};
+let currentLanguage = localStorage.getItem('spellcheck-language') || 'python';
+if (!LANGUAGE_PROFILES[currentLanguage]) currentLanguage = 'python';
+function profile() { return LANGUAGE_PROFILES[currentLanguage]; }
+function languageStateKey() { return `spellcheck-tdd-validation-v4:${currentLanguage}`; }
+function loadLanguageState() { try { return JSON.parse(localStorage.getItem(languageStateKey()) || '{}'); } catch { return {}; } }
+function localError(name) { return profile().errors[name] || name; }
+function localMethod(name) { let value=name; Object.entries(profile().methods).sort((a,b)=>b[0].length-a[0].length).forEach(([a,b])=>value=value.split(a).join(b)); return value; }
+function localAssertion(c) {
+  if(currentLanguage==='python') return c.assertion;
+  if(currentLanguage==='javascript') return c.expected_kind==='exception'?'assert.throws':(typeof c.expected==='object'&&c.expected!==null?'assert.deepEqual':'assert.equal');
+  if(currentLanguage==='java') return c.expected_kind==='exception'?'assertThrows':(c.expected===null?'assertNull':'assertEquals');
+  if(currentLanguage==='php') return c.expected_kind==='exception'?'expectException':(c.expected===null?'assertNull':'assertSame');
+  if(currentLanguage==='go') return 'comparison + t.Fatalf';
+  if(currentLanguage==='rust') return c.expected_kind==='exception'?'matches!':'assert_eq!';
+  return 'assert';
+}
+function renderLanguageSources() {
+  const grid=document.getElementById('sourceGrid'); grid.innerHTML='';
+  const files=[...profile().files, ['data/text.txt','text',"Today is a beutiful day in the neighborhood. The sun is shinning, and the birds are chirping."], ['data/complex_text.txt','text',"Blood somplles are routinely analized to assess iron lvels, helping healthcare providers diagnose codittions such as anemia and monitor overall health"]];
+  files.forEach((file,i)=>{ const d=document.createElement('details'); d.className='source-file'; const id=`lang-src-${i}`; d.innerHTML=`<summary><span>${escapeHtml(file[0])}</span><button type="button" class="copy-inline" data-copy-target="${id}">Copier</button></summary><pre id="${id}"><code class="language-${escapeHtml(file[1])}">${escapeHtml(file[2])}</code></pre>`; grid.appendChild(d); });
+}
+function applyLanguage() {
+  const x=profile(); document.getElementById('languageSelect').value=currentLanguage; document.getElementById('sidebarLanguageSelect').value=currentLanguage;
+  document.getElementById('stackEyebrow').textContent=`Exercice technique · ${x.label} · ${x.framework}`;
+  document.getElementById('languageVersion').textContent=x.version; document.getElementById('languageFramework').textContent=x.framework; document.getElementById('languageSummary').textContent=x.label;
+  document.getElementById('workspaceTitle').textContent=`Atelier ${x.label}`; document.getElementById('workspaceVersion').textContent=x.version; document.getElementById('workspaceFramework').textContent=x.framework; document.getElementById('workspaceTestCommand').textContent=x.test; document.getElementById('workspaceTree').textContent=x.tree; document.getElementById('workspaceUnit').textContent=x.unit; document.getElementById('workspacePerformance').textContent=x.performance; document.getElementById('workspaceCommands').textContent=`Tests :
+${x.test}
+
+Programme :
+${x.run}
+
+Performance :
+${x.perf}`;
+  document.getElementById('languageContext').textContent=`Vous rejoignez une équipe qui a commencé à développer un correcteur orthographique minimaliste en ${x.label}.`;
+  document.getElementById('languageVersionRule').textContent=`${x.version}.`; document.getElementById('testFrameworkRule').innerHTML=`Tests avec <code>${escapeHtml(x.framework)}</code>.`;
+  document.getElementById('testCommandCode').textContent=x.test; document.getElementById('runCommandCode').textContent=x.run; document.getElementById('redCommandCode').textContent=x.test; document.getElementById('doneTestCommand').textContent=x.test;
+  document.title=`SpellCheck TDD — ${x.label}`; renderLanguageSources();
+}
+function switchLanguage(lang) { if(!LANGUAGE_PROFILES[lang]||lang===currentLanguage) return; currentLanguage=lang; localStorage.setItem('spellcheck-language',lang); state=loadLanguageState(); applyLanguage(); render(); toast(`Langage : ${profile().label}`); }
+function safeTestName(id) { return id.replace(/[^a-zA-Z0-9]+/g,'_'); }
+function makeLanguageTest(c) {
+ const name=safeTestName(c.id), params=JSON.stringify(c.params,null,2), method=localMethod(c.method), expected=expectedText(c);
+ if(currentLanguage==='javascript') return `test('${c.id}', () => {
+  const params = ${params};
+  const actual = /* ${method} */;
+  ${localAssertion(c)}(actual, ${JSON.stringify(c.expected)});
+});`;
+ if(currentLanguage==='java') return `@Test
+void ${name.toLowerCase()}() {
+    // Params: ${params.replaceAll('\n','\n    // ')}
+    var actual = /* ${method} */;
+    ${localAssertion(c)}(${JSON.stringify(c.expected)}, actual);
+}`;
+ if(currentLanguage==='php') return `public function test${name}(): void
+{
+    // Params: ${params.replaceAll('\n','\n    // ')}
+    $actual = /* ${method} */;
+    self::${localAssertion(c)}(${expected}, $actual);
+}`;
+ if(currentLanguage==='go') return `func Test${name}(t *testing.T) {
+    // Params: ${params.replaceAll('\n','\n    // ')}
+    actual := /* ${method} */
+    if /* incorrect */ { t.Fatalf("got %v, want ${expected}", actual) }
+}`;
+ if(currentLanguage==='rust') return `#[test]
+fn ${name.toLowerCase()}() {
+    // Params: ${params.replaceAll('\n','\n    // ')}
+    let actual = /* ${method} */;
+    assert_eq!(actual, /* ${expected} */);
+}`;
+ if(currentLanguage==='c') return `static void test_${name.toLowerCase()}(void) {
+    /* Params: ${params.replaceAll('\n','\n     * ')} */
+    /* appeler ${method} */
+    assert(/* attendu: ${expected} */);
+}`;
+ return `# ${c.id}
+params = ${params}
+actual = ...  # appeler ${method}
+self.${c.assertion}(actual, ${expected})`;
+}
+
+const CASES = [{"id":"SC-0001","stage":"Étape 0","category":"Exact","method":"spell_checker","params":{"dictionary":["insurance"],"word":"insurance"},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-0002","stage":"Étape 0","category":"Aucun résultat","method":"spell_checker","params":{"dictionary":["insurance"],"word":"unknown"},"expected":null,"assertion":"assertIsNone","priority":"Bloquant"},{"id":"SC-0003","stage":"Étape 0","category":"Mot vide","method":"spell_checker","params":{"dictionary":["insurance"],"word":""},"expected":null,"assertion":"assertIsNone","priority":"Important"},{"id":"SC-0004","stage":"Étape 0","category":"Isolation","method":"contains","params":{"finder_a":["alpha"],"finder_b":["beta"],"check":"alpha in finder_b"},"expected":false,"assertion":"assertFalse","priority":"Bloquant"},{"id":"SC-N-001","stage":"SpellCheck N","category":"Exact","method":"spell_checker","params":{"dictionary":["today"],"word":"today","max_deviation":0},"expected":"today","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-N-002","stage":"SpellCheck N","category":"Dictionnaire vide","method":"spell_checker","params":{"dictionary":[],"word":"today","max_deviation":2},"expected":null,"assertion":"assertIsNone","priority":"Bloquant"},{"id":"SC-NP1-001","stage":"SpellCheck N + 1","category":"Insertion début","method":"spell_checker","params":{"dictionary":["insurance"],"word":"nsurance","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-NP1-002","stage":"SpellCheck N + 1","category":"Insertion milieu","method":"spell_checker","params":{"dictionary":["insurance"],"word":"isurance","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-NP1-003","stage":"SpellCheck N + 1","category":"Insertion fin","method":"spell_checker","params":{"dictionary":["insurance"],"word":"insuranc","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-NP1-004","stage":"SpellCheck N + 1","category":"Limite dépassée","method":"spell_checker","params":{"dictionary":["insurance"],"word":"isuranc","max_deviation":1},"expected":null,"assertion":"assertIsNone","priority":"Important"},{"id":"SC-NM1-001","stage":"SpellCheck N - 1","category":"Suppression début","method":"spell_checker","params":{"dictionary":["insurance"],"word":"xinsurance","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-NM1-002","stage":"SpellCheck N - 1","category":"Suppression milieu","method":"spell_checker","params":{"dictionary":["insurance"],"word":"insurrance","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-NM1-003","stage":"SpellCheck N - 1","category":"Suppression fin","method":"spell_checker","params":{"dictionary":["insurance"],"word":"insurancex","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-MUT-001","stage":"Mutation","category":"Substitution milieu","method":"spell_checker","params":{"dictionary":["insurance"],"word":"insurence","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-MUT-002","stage":"Mutation","category":"Substitution début","method":"spell_checker","params":{"dictionary":["cat"],"word":"bat","max_deviation":1},"expected":"cat","assertion":"assertEqual","priority":"Important"},{"id":"SC-MUT-003","stage":"Mutation","category":"Substitution fin","method":"spell_checker","params":{"dictionary":["cat"],"word":"car","max_deviation":1},"expected":"cat","assertion":"assertEqual","priority":"Important"},{"id":"SC-TR-001","stage":"Permutation","category":"Transposition milieu","method":"spell_checker","params":{"dictionary":["insurance"],"word":"insurnace","max_deviation":1},"expected":"insurance","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-TR-002","stage":"Permutation","category":"Transposition début","method":"spell_checker","params":{"dictionary":["from"],"word":"rfom","max_deviation":1},"expected":"from","assertion":"assertEqual","priority":"Important"},{"id":"SC-TR-003","stage":"Permutation","category":"Transposition fin","method":"spell_checker","params":{"dictionary":["form"],"word":"from","max_deviation":1},"expected":"form","assertion":"assertEqual","priority":"Important"},{"id":"SC-DEV-000","stage":"Déviation","category":"Distance 0","method":"distance","params":{"source":"insurance","target":"insurance"},"expected":0,"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-DEV-001","stage":"Déviation","category":"Distance 1","method":"distance","params":{"source":"isurance","target":"insurance"},"expected":1,"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-DEV-002","stage":"Déviation","category":"Distance 2","method":"spell_checker","params":{"dictionary":["samples"],"word":"somplles","max_deviation":2},"expected":"samples","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-DEV-003","stage":"Déviation","category":"Seuil strict","method":"spell_checker","params":{"dictionary":["samples"],"word":"somplles","max_deviation":1},"expected":null,"assertion":"assertIsNone","priority":"Bloquant"},{"id":"SC-DEV-004","stage":"Déviation","category":"Paramètre invalide","method":"spell_checker","params":{"dictionary":["samples"],"word":"samples","max_deviation":-1},"expected":"ValueError","expected_kind":"exception","assertion":"assertRaises","priority":"Important"},{"id":"SC-AMB-001","stage":"Ambiguïtés","category":"Correspondance exacte prioritaire","method":"spell_checker","params":{"dictionary":["cut","cat","cot"],"word":"cat","max_deviation":2},"expected":"cat","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-AMB-002","stage":"Ambiguïtés","category":"Ordre du dictionnaire","method":"spell_checker","params":{"dictionary":["cat","cut","cot"],"word":"cit","max_deviation":1},"expected":"cat","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-SUG-001","stage":"Ambiguïtés","category":"Limite suggestions","method":"suggest","params":{"dictionary":["cat","cut","cot","coat"],"word":"cit","limit":2,"max_deviation":2},"expected":["cat","cut"],"assertion":"assertEqual","priority":"Important"},{"id":"SC-SUG-002","stage":"Ambiguïtés","category":"Limite nulle","method":"suggest","params":{"dictionary":["cat","cut"],"word":"cit","limit":0,"max_deviation":2},"expected":[],"assertion":"assertEqual","priority":"Important"},{"id":"SC-DICT-001","stage":"Dictionnaire mutable","category":"Ajout","method":"add_word + contains","params":{"initial_dictionary":[],"add":"pytest","contains":"pytest"},"expected":true,"assertion":"assertTrue","priority":"Bloquant"},{"id":"SC-DICT-002","stage":"Dictionnaire mutable","category":"Suppression","method":"remove_word + contains","params":{"initial_dictionary":["pytest"],"remove":"pytest","contains":"pytest"},"expected":false,"assertion":"assertFalse","priority":"Bloquant"},{"id":"SC-DICT-003","stage":"Dictionnaire mutable","category":"Copie défensive","method":"constructor","params":{"source_dictionary":["alpha"],"mutation_after_init":"append beta","check":"contains beta"},"expected":false,"assertion":"assertFalse","priority":"Bloquant"},{"id":"SC-TXT-001","stage":"Correction de texte","category":"Texte simple","method":"correct_text","params":{"text":"Today is a beutiful day in the neighborhood. The sun is shinning, and the birds are chirping.","max_deviation":1},"expected":"Today is a beautiful day in the neighborhood. The sun is shining, and the birds are chirping.","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-TXT-002","stage":"Correction de texte","category":"Ponctuation et espaces","method":"correct_text","params":{"text":"Insurance,  isurance!\nINSURANCE","max_deviation":1},"expected":"Insurance,  insurance!\nINSURANCE","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-TXT-003","stage":"Correction de texte","category":"Texte complexe","method":"correct_text","params":{"text":"Blood somplles are routinely analized to assess iron lvels, helping healthcare providers diagnose codittions such as anemia and monitor overall health","max_deviation":2},"expected":"Blood samples are routinely analyzed to assess iron levels, helping healthcare providers diagnose conditions such as anemia and monitor overall health","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-ERR-001","stage":"Erreurs","category":"Fichier absent","method":"extract_words_from_file","params":{"file_path":"data/missing.txt"},"expected":"FileNotFoundError","expected_kind":"exception","assertion":"assertRaises","priority":"Important"},{"id":"SC-ERR-002","stage":"Erreurs","category":"Type dictionnaire","method":"KeyFinder","params":{"dictionary":null},"expected":"TypeError","expected_kind":"exception","assertion":"assertRaises","priority":"Important"},{"id":"SC-BATCH-EXACT-001","stage":"Campagnes variables","category":"Lot exact — dictionnaire simple","method":"spell_check_many","params":{"dictionary":["a","and","are","beautiful","birds","chirping","day","in","is","neighborhood","shining","sun","the","today"],"words":["today","birds","sun","unknown"],"max_deviation":0},"expected":["today","birds","sun",null],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-BATCH-EXACT-002","stage":"Campagnes variables","category":"Lot exact — dictionnaire médical","method":"spell_check_many","params":{"dictionary":["a","anemia","and","analyzed","are","assess","blood","conditions","diagnose","health","healthcare","helping","iron","levels","monitor","overall","providers","routinely","samples","such","tests","to"],"words":["blood","healthcare","samples","banana"],"max_deviation":0},"expected":["blood","healthcare","samples",null],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-BATCH-NP1-001","stage":"Campagnes variables","category":"Lot N + 1 — lettres manquantes","method":"spell_check_many","params":{"dictionary":["insurance","beautiful","levels","conditions"],"words":["isurance","beutiful","lvels","onditions"],"max_deviation":1},"expected":["insurance","beautiful","levels","conditions"],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-BATCH-NP1-002","stage":"Campagnes variables","category":"Lot N + 1 — bornes","method":"spell_check_many","params":{"dictionary":["insurance","monitor","blood"],"words":["nsurance","monito","lood"],"max_deviation":1},"expected":["insurance","monitor","blood"],"assertion":"assertEqual","priority":"Important"},{"id":"SC-BATCH-NM1-001","stage":"Campagnes variables","category":"Lot N - 1 — lettres en trop","method":"spell_check_many","params":{"dictionary":["shining","insurance","health"],"words":["shinning","insurrance","heallth"],"max_deviation":1},"expected":["shining","insurance","health"],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-BATCH-MUT-001","stage":"Campagnes variables","category":"Lot mutations","method":"spell_check_many","params":{"dictionary":["analyzed","monitor","blood"],"words":["analized","moniter","bloud"],"max_deviation":1},"expected":["analyzed","monitor","blood"],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-BATCH-TR-001","stage":"Campagnes variables","category":"Lot permutations","method":"spell_check_many","params":{"dictionary":["insurance","from","health"],"words":["insurnace","rfom","haelth"],"max_deviation":1},"expected":["insurance","from","health"],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-BATCH-DEV2-001","stage":"Campagnes variables","category":"Lot déviation 2","method":"spell_check_many","params":{"dictionary":["a","anemia","and","analyzed","are","assess","blood","conditions","diagnose","health","healthcare","helping","iron","levels","monitor","overall","providers","routinely","samples","such","tests","to"],"words":["somplles","codittions","analized","lvels","totallyunknown"],"max_deviation":2},"expected":["samples","conditions","analyzed","levels",null],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-CAMP-001","stage":"Campagnes variables","category":"Deux dictionnaires successifs","method":"campaign","params":{"runs":[{"dictionary":["a","and","are","beautiful","birds","chirping","day","in","is","neighborhood","shining","sun","the","today"],"words":["beutiful","shinning"],"max_deviation":1},{"dictionary":["a","anemia","and","analyzed","are","assess","blood","conditions","diagnose","health","healthcare","helping","iron","levels","monitor","overall","providers","routinely","samples","such","tests","to"],"words":["analized","lvels"],"max_deviation":1}]},"expected":[["beautiful","shining"],["analyzed","levels"]],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-CAMP-002","stage":"Campagnes variables","category":"Ordre des campagnes inversé","method":"campaign","params":{"runs":[{"dictionary":["a","anemia","and","analyzed","are","assess","blood","conditions","diagnose","health","healthcare","helping","iron","levels","monitor","overall","providers","routinely","samples","such","tests","to"],"words":["blood","somplles"],"max_deviation":2},{"dictionary":["a","and","are","beautiful","birds","chirping","day","in","is","neighborhood","shining","sun","the","today"],"words":["today","beutiful"],"max_deviation":1}]},"expected":[["blood","samples"],["today","beautiful"]],"assertion":"assertEqual","priority":"Important"},{"id":"SC-CAMP-003","stage":"Campagnes variables","category":"Dictionnaire ambigu variable","method":"campaign","params":{"runs":[{"dictionary":["cat","cut","cot"],"words":["cit"],"max_deviation":1},{"dictionary":["cut","cot","cat"],"words":["cit"],"max_deviation":1}]},"expected":[["cat"],["cut"]],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-DICT-004","stage":"Dictionnaire mutable","category":"Séquence ajout / suppression / ajout","method":"mutation_sequence","params":{"initial_dictionary":["cat","cut"],"operations":[{"action":"add","word":"cot"},{"action":"remove","word":"cat"},{"action":"add","word":"cat"}],"probe":"cit","max_deviation":1},"expected":{"after_add":"cat","after_remove":"cut","after_readd":"cut"},"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-DICT-005","stage":"Dictionnaire mutable","category":"Ajout d'une liste de mots","method":"add_word (boucle)","params":{"initial_dictionary":[],"words_to_add":["alpha","beta","gamma","delta"],"probes":["alpha","delta","omega"]},"expected":[true,true,false],"assertion":"assertEqual","priority":"Important"},{"id":"SC-DICT-006","stage":"Dictionnaire mutable","category":"Suppression d'une liste de mots","method":"remove_word (boucle)","params":{"initial_dictionary":["alpha","beta","gamma","delta"],"words_to_remove":["beta","delta"],"probes":["alpha","beta","gamma","delta"]},"expected":[true,false,true,false],"assertion":"assertEqual","priority":"Important"},{"id":"SC-DICT-007","stage":"Dictionnaire mutable","category":"Doublons et ordre stable","method":"add_word + suggest","params":{"initial_dictionary":["cat","cut"],"words_to_add":["cat","cot","cut"],"word":"cit","limit":5,"max_deviation":1},"expected":["cat","cut","cot"],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-CAMP-004","stage":"Campagnes variables","category":"Trois instances indépendantes","method":"multi_finder_campaign","params":{"finders":[{"dictionary":["alpha"],"words":["alpha","beta"]},{"dictionary":["beta"],"words":["alpha","beta"]},{"dictionary":["gamma"],"words":["gamma","alpha"]}],"max_deviation":0},"expected":[["alpha",null],[null,"beta"],["gamma",null]],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-TXT-004","stage":"Correction de texte","category":"Liste de phrases avec dictionnaires variables","method":"correct_text_campaign","params":{"runs":[{"dictionary":["a","and","are","beautiful","birds","chirping","day","in","is","neighborhood","shining","sun","the","today"],"text":"A beutiful day. The sun is shinning.","max_deviation":1},{"dictionary":["a","anemia","and","analyzed","are","assess","blood","conditions","diagnose","health","healthcare","helping","iron","levels","monitor","overall","providers","routinely","samples","such","tests","to"],"text":"Blood somplles and lvels.","max_deviation":2}]},"expected":["A beautiful day. The sun is shining.","Blood samples and levels."],"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-TXT-005","stage":"Correction de texte","category":"Mots inconnus conservés","method":"correct_text","params":{"dictionary":["hello","world"],"text":"Hello zorbax, wrld!","max_deviation":1},"expected":"Hello zorbax, world!","assertion":"assertEqual","priority":"Important"},{"id":"SC-AMB-003","stage":"Ambiguïtés","category":"Ordre variable, résultat variable","method":"spell_checker","params":{"dictionary":["cut","cat","cot"],"word":"cit","max_deviation":1},"expected":"cut","assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-AMB-004","stage":"Ambiguïtés","category":"Doublons ignorés","method":"suggest","params":{"dictionary":["cat","cat","cut","cot","cut"],"word":"cit","limit":10,"max_deviation":1},"expected":["cat","cut","cot"],"assertion":"assertEqual","priority":"Important"},{"id":"SC-PERF-BUILD-100K","stage":"Performances","category":"Construction — 100 000 mots","method":"KeyFinder","params":{"generator":"make_dictionary","dictionary_size":100000,"runs":5},"expected":{"constraint":"median_seconds <= 1.5","dictionary_size":100000},"validator":{"type":"all","rules":[{"path":"dictionary_size","op":"eq","value":100000},{"path":"median_seconds","op":"lte","value":1.5}]},"assertion":"assertLessEqual","priority":"Important"},{"id":"SC-PERF-BUILD-500K","stage":"Performances","category":"Construction — 500 000 mots","method":"KeyFinder","params":{"generator":"make_dictionary","dictionary_size":500000,"runs":3},"expected":{"constraint":"median_seconds <= 5.0","dictionary_size":500000},"validator":{"type":"all","rules":[{"path":"dictionary_size","op":"eq","value":500000},{"path":"median_seconds","op":"lte","value":5.0}]},"assertion":"assertLessEqual","priority":"Bloquant"},{"id":"SC-PERF-EXACT-500K","stage":"Performances","category":"Recherche exacte — 500 000 mots","method":"spell_checker","params":{"dictionary_size":500000,"target_position":"last","word":"insurance","warmup":20,"runs":500,"max_deviation":0},"expected":{"result":"insurance","constraint":"median_ms <= 5.0"},"validator":{"type":"all","rules":[{"path":"result","op":"eq","value":"insurance"},{"path":"median_ms","op":"lte","value":5.0}]},"assertion":"assertLessEqual","priority":"Bloquant"},{"id":"SC-PERF-EXACT-POS","stage":"Performances","category":"Position du mot sans impact majeur","method":"spell_checker","params":{"dictionary_size":250000,"word":"insurance","runs":300,"positions":["first","middle","last"],"max_deviation":0},"expected":{"constraint":"slowest_ms <= fastest_ms * 3 + 0.5"},"validator":{"type":"formula","formula":"slowest_ms <= fastest_ms * 3 + 0.5"},"assertion":"assertLessEqual","priority":"Important"},{"id":"SC-PERF-APPROX-100K","stage":"Performances","category":"Recherche approchée — 100 000 mots","method":"spell_checker","params":{"dictionary_size":100000,"target_position":"last","word":"isurance","warmup":5,"runs":20,"max_deviation":1},"expected":{"result":"insurance","constraint":"median_ms <= 750"},"validator":{"type":"all","rules":[{"path":"result","op":"eq","value":"insurance"},{"path":"median_ms","op":"lte","value":750}]},"assertion":"assertLessEqual","priority":"Bloquant"},{"id":"SC-PERF-BATCH-100K","stage":"Performances","category":"Lot de 100 corrections — 100 000 mots","method":"spell_check_many","params":{"dictionary_size":100000,"query_count":100,"max_deviation":1,"runs":5},"expected":{"correct_count":100,"constraint":"median_seconds <= 5.0"},"validator":{"type":"all","rules":[{"path":"correct_count","op":"eq","value":100},{"path":"median_seconds","op":"lte","value":5.0}]},"assertion":"assertLessEqual","priority":"Bloquant"},{"id":"SC-PERF-MUT-100K","stage":"Performances","category":"1 000 mutations — dictionnaire 100 000","method":"add_word + remove_word","params":{"initial_dictionary_size":100000,"add_count":1000,"remove_count":1000,"runs":5},"expected":{"final_size":100000,"constraint":"median_seconds <= 1.5"},"validator":{"type":"all","rules":[{"path":"final_size","op":"eq","value":100000},{"path":"median_seconds","op":"lte","value":1.5}]},"assertion":"assertLessEqual","priority":"Important"},{"id":"SC-PERF-DETERMINISM-100K","stage":"Performances","category":"Déterminisme sous charge","method":"spell_checker","params":{"dictionary_size":100000,"word":"isurance","runs":1000,"max_deviation":1},"expected":{"unique_results":["insurance"],"run_count":1000},"validator":{"type":"all","rules":[{"path":"run_count","op":"eq","value":1000},{"path":"unique_results","op":"eq","value":["insurance"]}]},"assertion":"assertEqual","priority":"Bloquant"},{"id":"SC-PERF-SCALE","stage":"Performances","category":"Courbe de montée en charge","method":"benchmark_scale","params":{"dictionary_sizes":[50000,100000,200000],"word":"isurance","max_deviation":1,"runs":10},"expected":{"constraint":"time_200k_ms / time_100k_ms <= 2.8"},"validator":{"type":"formula","formula":"time_200k_ms / time_100k_ms <= 2.8"},"assertion":"assertLessEqual","priority":"Secondaire"},{"id":"SC-PERF-MEM-500K","stage":"Performances","category":"Mémoire de pointe — 500 000 mots","method":"tracemalloc","params":{"dictionary_size":500000,"measurement":"peak_mb"},"expected":{"constraint":"peak_mb <= 300"},"validator":{"type":"all","rules":[{"path":"peak_mb","op":"lte","value":300}]},"assertion":"assertLessEqual","priority":"Secondaire"},{"id":"SC-PERF-STRESS-1M","stage":"Performances","category":"Stress facultatif — 1 000 000 mots","method":"spell_checker","params":{"dictionary_size":1000000,"word":"insurance","target_position":"last","runs":100,"max_deviation":0,"optional":true},"expected":{"result":"insurance","constraint":"median_ms <= 10"},"validator":{"type":"all","rules":[{"path":"result","op":"eq","value":"insurance"},{"path":"median_ms","op":"lte","value":10}]},"assertion":"assertLessEqual","priority":"Secondaire"}];
+let state = loadLanguageState();
+const body = document.getElementById('casesBody');
+const stageFilter = document.getElementById('stageFilter');
+const priorityFilter = document.getElementById('priorityFilter');
+const caseSearch = document.getElementById('caseSearch');
+
+const stages = [...new Set(CASES.map(c => c.stage))];
+stages.forEach(stage => { const o=document.createElement('option'); o.value=o.textContent=stage; stageFilter.appendChild(o); });
+
+function expectedText(c) {
+  if (c.expected_kind === 'exception') return localError(c.expected);
+  if (c.expected === null) return profile().null;
+  if (typeof c.expected === 'string') return c.expected;
+  return JSON.stringify(c.expected, null, 2);
+}
+function normalize(v) {
+  return String(v ?? '').replace(/\r\n/g, '\n').trim();
+}
+function escapeHtml(v) {
+  return String(v).replace(/[&<>"']/g, m => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#039;'
+  }[m]));
+}
+function toast(message) {
+  const t = document.getElementById('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(window.__toast);
+  window.__toast = setTimeout(() => t.classList.remove('show'), 1700);
+}
+function save() {
+  localStorage.setItem(languageStateKey(), JSON.stringify(state));
+  updateProgress();
+}
+function updateProgress() {
+  const passed = CASES.filter(c => state[c.id]?.status === 'pass').length;
+  document.getElementById('progressText').textContent = `${passed} / ${CASES.length}`;
+  document.getElementById('progressBar').style.width = `${(passed / CASES.length) * 100}%`;
+  const summary = document.getElementById('caseCountSummary');
+  if (summary) summary.textContent = CASES.length;
+}
+function readPath(object, path) {
+  return path.split('.').reduce((value, key) => value?.[key], object);
+}
+function parseStructuredValue(raw) {
+  const normalized = normalize(raw)
+    .replace(/\b(?:None|NULL|nil)\b/g, 'null')
+    .replace(/\bTrue\b/g, 'true')
+    .replace(/\bFalse\b/g, 'false');
+
+  return JSON.parse(normalized);
+}
+function deepEqual(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+function evaluateRule(payload, rule) {
+  const actual = readPath(payload, rule.path);
+
+  switch (rule.op) {
+    case 'eq':
+      return {
+        ok: deepEqual(actual, rule.value),
+        message: `${rule.path} doit valoir ${JSON.stringify(rule.value)}`
+      };
+    case 'lte':
+      return {
+        ok: typeof actual === 'number' && actual <= rule.value,
+        message: `${rule.path} doit être ≤ ${rule.value}`
+      };
+    case 'gte':
+      return {
+        ok: typeof actual === 'number' && actual >= rule.value,
+        message: `${rule.path} doit être ≥ ${rule.value}`
+      };
+    case 'lt':
+      return {
+        ok: typeof actual === 'number' && actual < rule.value,
+        message: `${rule.path} doit être < ${rule.value}`
+      };
+    case 'gt':
+      return {
+        ok: typeof actual === 'number' && actual > rule.value,
+        message: `${rule.path} doit être > ${rule.value}`
+      };
+    default:
+      return {ok:false, message:`Opérateur inconnu : ${rule.op}`};
+  }
+}
+function validateFormula(payload, formula) {
+  if (formula === 'slowest_ms <= fastest_ms * 3 + 0.5') {
+    const fastest = payload.fastest_ms;
+    const slowest = payload.slowest_ms;
+    const ok = typeof fastest === 'number'
+      && typeof slowest === 'number'
+      && slowest <= fastest * 3 + 0.5;
+
+    return {
+      ok,
+      message: 'slowest_ms doit être ≤ fastest_ms × 3 + 0,5'
+    };
+  }
+
+  if (formula === 'time_200k_ms / time_100k_ms <= 2.8') {
+    const base = payload.time_100k_ms;
+    const large = payload.time_200k_ms;
+    const ok = typeof base === 'number'
+      && base > 0
+      && typeof large === 'number'
+      && large / base <= 2.8;
+
+    return {
+      ok,
+      message: 'time_200k_ms / time_100k_ms doit être ≤ 2,8'
+    };
+  }
+
+  return {ok:false, message:'Formule de validation inconnue'};
+}
+function validateActual(c, raw) {
+  if (c.validator) {
+    let payload;
+
+    try {
+      payload = parseStructuredValue(raw);
+    } catch {
+      return {
+        ok:false,
+        message:'Le résultat doit être un objet JSON valide.'
+      };
+    }
+
+    if (c.validator.type === 'all') {
+      const results = c.validator.rules.map(rule => evaluateRule(payload, rule));
+      const failed = results.find(result => !result.ok);
+
+      return {
+        ok:!failed,
+        message:failed ? failed.message : 'Toutes les contraintes sont respectées.'
+      };
+    }
+
+    if (c.validator.type === 'formula') {
+      return validateFormula(payload, c.validator.formula);
+    }
+
+    return {ok:false, message:'Validateur inconnu.'};
+  }
+
+  if (c.expected_kind === 'exception') {
+    const expectedError = localError(c.expected);
+    const ok = normalize(raw) === normalize(expectedError);
+    return {ok, message:ok ? 'Erreur attendue obtenue.' : `Erreur attendue : ${expectedError}`};
+  }
+
+  if (
+    c.expected === null
+    || typeof c.expected === 'boolean'
+    || typeof c.expected === 'number'
+    || Array.isArray(c.expected)
+    || (typeof c.expected === 'object' && c.expected !== null)
+  ) {
+    let actual;
+
+    try {
+      actual = parseStructuredValue(raw);
+    } catch {
+      if (c.expected === null && normalize(raw) === 'None') {
+        actual = null;
+      } else {
+        return {
+          ok:false,
+          message:'Utilisez un résultat JSON valide pour cette validation.'
+        };
+      }
+    }
+
+    const ok = deepEqual(actual, c.expected);
+
+    return {
+      ok,
+      message:ok
+        ? 'Résultat structuré conforme.'
+        : `Résultat attendu : ${JSON.stringify(c.expected)}`
+    };
+  }
+
+  const ok = normalize(raw) === normalize(c.expected);
+
+  return {
+    ok,
+    message:ok ? 'Résultat conforme.' : `Résultat attendu : ${c.expected}`
+  };
+}
+function validationHint(c) {
+  if (c.validator) return 'Saisir un objet JSON contenant les métriques mesurées.';
+  if (Array.isArray(c.expected) || (typeof c.expected === 'object' && c.expected !== null)) {
+    return 'Saisir le résultat au format JSON.';
+  }
+  if (c.expected === null) return 'Valeurs acceptées : null ou None.';
+  return '';
+}
+function makeUnittest(c) { return makeLanguageTest(c); }
+
+function render() {
+  const q = caseSearch.value.toLowerCase().trim();
+  const rows = CASES.filter(c =>
+    (!stageFilter.value || c.stage === stageFilter.value)
+    && (!priorityFilter.value || c.priority === priorityFilter.value)
+    && (!q || JSON.stringify(c).toLowerCase().includes(q))
+  );
+
+  body.innerHTML = '';
+  document.getElementById('emptyState').style.display = rows.length ? 'none' : 'block';
+
+  rows.forEach(c => {
+    const saved = state[c.id] || {actual:'', status:'', detail:''};
+    const tr = document.createElement('tr');
+    const hint = validationHint(c);
+
+    tr.innerHTML = `
+      <td>
+        <span class="case-id">${escapeHtml(c.id)}</span><br>
+        <button class="icon-btn copy-test" type="button">Copier test</button>
+      </td>
+      <td><span class="stage-pill">${escapeHtml(c.stage)}</span></td>
+      <td>
+        <strong>${escapeHtml(c.category)}</strong>
+        <div style="color:var(--muted);font-size:12px;margin-top:4px">${escapeHtml(localAssertion(c))}</div>
+      </td>
+      <td><code>${escapeHtml(localMethod(c.method))}</code></td>
+      <td><pre class="mini-code">${escapeHtml(JSON.stringify(c.params, null, 2))}</pre></td>
+      <td><pre class="mini-code">${escapeHtml(expectedText(c))}</pre></td>
+      <td>
+        <div class="actual-wrap">
+          <textarea class="actual-input" rows="${c.validator ? 5 : 2}" placeholder="${c.validator ? 'Ex. {&quot;result&quot;:&quot;insurance&quot;,&quot;median_ms&quot;:2.4}' : 'Résultat obtenu'}">${escapeHtml(saved.actual || '')}</textarea>
+          <button class="icon-btn validate" type="button">Valider</button>
+        </div>
+        ${hint ? `<span class="validation-hint">${escapeHtml(hint)}</span>` : ''}
+        <span class="status ${saved.status || ''}">${saved.status === 'pass' ? 'Validé' : saved.status === 'fail' ? 'Échec' : 'Non testé'}</span>
+        <span class="status-detail">${escapeHtml(saved.detail || '')}</span>
+      </td>
+      <td><span class="priority" data-priority="${escapeHtml(c.priority)}">${escapeHtml(c.priority)}</span></td>`;
+
+    const input = tr.querySelector('.actual-input');
+    const status = tr.querySelector('.status');
+    const detail = tr.querySelector('.status-detail');
+
+    input.addEventListener('input', () => {
+      state[c.id] = {
+        ...(state[c.id] || {}),
+        actual:input.value,
+        status:'',
+        detail:''
+      };
+      status.className = 'status';
+      status.textContent = 'Non testé';
+      detail.textContent = '';
+      save();
+    });
+
+    tr.querySelector('.validate').addEventListener('click', () => {
+      const validation = validateActual(c, input.value);
+
+      state[c.id] = {
+        actual:input.value,
+        status:validation.ok ? 'pass' : 'fail',
+        detail:validation.message,
+        validated_at:new Date().toISOString()
+      };
+
+      status.className = `status ${validation.ok ? 'pass' : 'fail'}`;
+      status.textContent = validation.ok ? 'Validé' : 'Échec';
+      detail.textContent = validation.message;
+      save();
+    });
+
+    tr.querySelector('.copy-test').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(makeUnittest(c));
+      toast(`Test ${c.id} copié`);
+    });
+
+    body.appendChild(tr);
+  });
+
+  updateProgress();
+}
+[stageFilter,priorityFilter,caseSearch].forEach(el => el.addEventListener(el.tagName==='INPUT'?'input':'change',render));
+document.getElementById('languageSelect').addEventListener('change',e=>switchLanguage(e.target.value));
+document.getElementById('sidebarLanguageSelect').addEventListener('change',e=>switchLanguage(e.target.value));
+applyLanguage();
+render();
+
+document.getElementById('exportReport').addEventListener('click', () => {
+  const report = {
+    exercise:'SpellCheck TDD',
+    exported_at:new Date().toISOString(),
+    summary:{
+      total:CASES.length,
+      passed:CASES.filter(c => state[c.id]?.status === 'pass').length,
+      failed:CASES.filter(c => state[c.id]?.status === 'fail').length
+    },
+    results:CASES.map(c => ({
+      id:c.id,
+      stage:c.stage,
+      category:c.category,
+      params:c.params,
+      expected:c.expected,
+      validator:c.validator || null,
+      actual:state[c.id]?.actual ?? null,
+      status:state[c.id]?.status || 'not_tested',
+      detail:state[c.id]?.detail || null
+    }))
+  };
+  const blob = new Blob([JSON.stringify(report,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='spellcheck-validation-report.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById('resetReport').addEventListener('click', () => { if(confirm('Réinitialiser tous les résultats saisis ?')) { Object.keys(state).forEach(k=>delete state[k]); save(); render(); } });
+
+document.addEventListener('click', async e => { const btn=e.target.closest('.copy-inline'); if(!btn) return; e.preventDefault(); const target=document.getElementById(btn.dataset.copyTarget); if(!target) return; await navigator.clipboard.writeText(target.innerText); toast('Code copié'); });
+
+document.getElementById('navSearch').addEventListener('input', e => { const q=e.target.value.toLowerCase(); document.querySelectorAll('.nav-link').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'block':'none'); });
+const links=[...document.querySelectorAll('.nav-link')];
+const observed=[...document.querySelectorAll('.doc h1,.doc h2,.doc h3')];
+const observer=new IntersectionObserver(entries=>{ entries.filter(e=>e.isIntersecting).forEach(e=>{ links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id)); }); },{rootMargin:'-10% 0px -80% 0px'});
+observed.forEach(h=>observer.observe(h));
+window.addEventListener('scroll',()=>document.getElementById('backTop').classList.toggle('visible',scrollY>600));
+const sidebar=document.getElementById('sidebar'); document.getElementById('mobileNav').addEventListener('click',()=>sidebar.classList.toggle('open')); links.forEach(a=>a.addEventListener('click',()=>sidebar.classList.remove('open')));
+</script>
+</body>
+</html>
